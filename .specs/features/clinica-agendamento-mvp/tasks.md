@@ -37,5 +37,5 @@
 ## Handoff
 
 **Settled mid-build:** 2026-12-24 - user: "pronto, crie na pasta clinica_xz_typescript o projeto" (app root in `clinica_xz_typescript/` using `pnpm@12.30.1`)
-**Dispatched:** none
+**Dispatched:** QA Security Verifier (validate.md) at f8b720597e82461d387a57668665b1703863ef1f (returned)
 **Walked:** none

@@ -21,13 +21,6 @@ export async function POST(
 ) {
   try {
     const container = getContainer();
-    const { id } = await context.params;
-    const parsedId = uuidSchema.safeParse(id);
-    if (!parsedId.success) {
-      throw new ValidationError('Identificador de agendamento inválido.');
-    }
-
-    const body = await parseJsonBody(request, bodySchema);
     assertCsrfAndOrigin(request, container.appUrl);
 
     const ctx = await resolveAuthorizationContext(request, {
@@ -40,6 +33,14 @@ export async function POST(
       RATE_LIMIT_RULES.CHAT_OR_CONFIRM,
       ctx.demoSessionId
     );
+
+    const { id } = await context.params;
+    const parsedId = uuidSchema.safeParse(id);
+    if (!parsedId.success) {
+      throw new ValidationError('Identificador de agendamento inválido.');
+    }
+
+    const body = await parseJsonBody(request, bodySchema);
 
     const useCase = new RequestConfirmationUseCase(
       container.appointmentRepo,

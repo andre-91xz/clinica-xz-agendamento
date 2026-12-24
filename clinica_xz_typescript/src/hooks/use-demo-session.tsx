@@ -161,8 +161,15 @@ export function DemoSessionProvider({ children }: { children: ReactNode }) {
     setResetting(true);
     setError(null);
     try {
+      let csrf = csrfRef.current ?? readCsrfCookie();
+      if (csrf) {
+        const refreshed = await performSingleFlightRefresh(csrf);
+        if (refreshed) {
+          csrf = refreshed.csrfToken;
+          csrfRef.current = refreshed.csrfToken;
+        }
+      }
       const headers = new Headers();
-      const csrf = csrfRef.current ?? readCsrfCookie();
       if (csrf) {
         headers.set('X-CSRF-Token', csrf);
       }

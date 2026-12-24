@@ -46,13 +46,15 @@ function cookieValue(setCookieLine: string | undefined): string {
 describe('Demo session route handlers', () => {
   let container: AppContainer;
   let repo: InMemoryDemoSessionRepository;
+  let currentTime: Date;
 
   beforeEach(() => {
     repo = new InMemoryDemoSessionRepository();
     const serviceRepo = new InMemoryServiceRepository();
     const appointmentRepo = new InMemoryAppointmentRepository(repo.clients, serviceRepo);
     const rateLimitRepo = new InMemoryRateLimitRepository();
-    const clock = { now: () => new Date('2026-12-24T15:00:00.000Z') };
+    currentTime = new Date('2026-12-24T15:00:00.000Z');
+    const clock = { now: () => new Date(currentTime.getTime()) };
     container = {
       sessionRepo: repo,
       clientRepo: new InMemoryClientRepository(repo.clients),
@@ -208,5 +210,46 @@ describe('Demo session route handlers', () => {
         }
       )
     ).rejects.toBeInstanceOf(UnauthorizedError);
+  });
+
+  it('AUTH-04 revokes expired demo_access session on POST /api/demo/reset even when demo_refresh cookie is absent', async () => {
+    const first = await postSession(
+      new Request(`${ORIGIN}/api/demo/session`, {
+        method: 'POST',
+        headers: { origin: ORIGIN },
+      })
+    );
+    const firstCookies = extractSetCookies(first);
+    const firstAccessPair = cookiePair(firstCookies.get('demo_access'));
+    const firstRefreshPair = cookiePair(firstCookies.get('demo_refresh'));
+    const csrfPair = cookiePair(firstCookies.get('demo_csrf'));
+    const csrfToken = cookieValue(firstCookies.get('demo_csrf'));
+
+    // Advance 16 minutes so demo_access expires (browser omits demo_refresh on /api/demo/reset)
+    currentTime = new Date(currentTime.getTime() + 16 * 60 * 1000);
+
+    const reset = await postReset(
+      new Request(`${ORIGIN}/api/demo/reset`, {
+        method: 'POST',
+        headers: {
+          origin: ORIGIN,
+          'x-csrf-token': csrfToken,
+          cookie: `${firstAccessPair}; ${csrfPair}`,
+        },
+      })
+    );
+    expect(reset.status).toBe(201);
+
+    const oldRefreshRes = await postRefresh(
+      new Request(`${ORIGIN}/api/demo/refresh`, {
+        method: 'POST',
+        headers: {
+          origin: ORIGIN,
+          'x-csrf-token': csrfToken,
+          cookie: `${firstRefreshPair}; ${csrfPair}`,
+        },
+      })
+    );
+    expect(oldRefreshRes.status).toBe(401);
   });
 });

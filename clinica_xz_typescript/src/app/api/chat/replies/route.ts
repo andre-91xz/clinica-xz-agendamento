@@ -22,7 +22,6 @@ const replyBodySchema = z.object({
 export async function POST(request: Request) {
   try {
     const container = getContainer();
-    const body = await parseJsonBody(request, replyBodySchema);
     assertCsrfAndOrigin(request, container.appUrl);
 
     const ctx = await resolveAuthorizationContext(request, {
@@ -35,6 +34,8 @@ export async function POST(request: Request) {
       RATE_LIMIT_RULES.CHAT_OR_CONFIRM,
       ctx.demoSessionId
     );
+
+    const body = await parseJsonBody(request, replyBodySchema);
 
     const useCase = new SubmitChatReplyUseCase(
       container.appointmentRepo,

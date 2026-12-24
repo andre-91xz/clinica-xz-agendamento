@@ -55,10 +55,10 @@ describe('DemoShell navigation and demo notice', () => {
   });
 
   it('NAV-02 displays persistent demo notice, visitor name and confirms before resetting demo', async () => {
-    const fetchMock = vi
-      .fn()
-      .mockResolvedValueOnce(
-        new Response(
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url === '/api/demo/session') {
+        return new Response(
           JSON.stringify({
             sessionId: 'sess-1',
             visitor: { id: 'vis-1', name: 'Marina Costa (Visitante Demo)', phoneMasked: '(11) 9****-4102' },
@@ -66,10 +66,21 @@ describe('DemoShell navigation and demo notice', () => {
             csrfToken: 'csrf-1',
           }),
           { status: 201, headers: { 'Content-Type': 'application/json' } }
-        )
-      )
-      .mockResolvedValueOnce(
-        new Response(
+        );
+      }
+      if (url === '/api/demo/refresh') {
+        return new Response(
+          JSON.stringify({
+            sessionId: 'sess-1',
+            visitor: { id: 'vis-1', name: 'Marina Costa (Visitante Demo)', phoneMasked: '(11) 9****-4102' },
+            expiresAt: '2026-12-31T00:00:00.000Z',
+            csrfToken: 'csrf-1',
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+      if (url === '/api/demo/reset') {
+        return new Response(
           JSON.stringify({
             sessionId: 'sess-2',
             visitor: { id: 'vis-2', name: 'Marina Nova (Visitante Demo)', phoneMasked: '(11) 9****-9999' },
@@ -77,8 +88,10 @@ describe('DemoShell navigation and demo notice', () => {
             csrfToken: 'csrf-2',
           }),
           { status: 201, headers: { 'Content-Type': 'application/json' } }
-        )
-      );
+        );
+      }
+      return new Response('{}', { status: 404 });
+    });
     vi.stubGlobal('fetch', fetchMock);
 
     const user = userEvent.setup();

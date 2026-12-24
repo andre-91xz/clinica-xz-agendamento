@@ -6,7 +6,7 @@ import {
   isSecureRequest,
   readCookieFromHeader,
 } from '@/server/auth/cookies';
-import { tryResolveSessionIdFromRequest } from '@/server/auth/session-resolver';
+import { tryResolveSessionIdForRevocation } from '@/server/auth/session-resolver';
 import { getContainer } from '@/server/container';
 import { mapErrorToResponse } from '@/server/http/error-mapper';
 import { assertCsrfAndOrigin } from '@/server/security/csrf-origin-guard';
@@ -23,10 +23,9 @@ export async function POST(request: Request) {
     const clientIp = extractTrustedClientIp(request, container.trustedProxyHops);
     await container.rateLimitService.consume(RATE_LIMIT_RULES.SESSION_RESET, clientIp);
 
-    const previousSessionId = await tryResolveSessionIdFromRequest(
+    const previousSessionId = await tryResolveSessionIdForRevocation(
       request,
-      container.jwtProvider,
-      container.clock.now()
+      container.jwtProvider
     );
     const previousRawRefreshToken = readCookieFromHeader(
       request.headers.get('cookie'),

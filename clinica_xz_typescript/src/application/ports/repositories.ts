@@ -166,6 +166,7 @@ export interface DemoSessionRepository {
 export interface JwtProvider {
   signAccessToken(demoSessionId: string, now?: Date): Promise<{ token: string; expiresAt: Date }>;
   verifyAccessToken(token: string, now?: Date): Promise<{ demoSessionId: string } | null>;
+  verifyAccessTokenIgnoringExpiration(token: string): Promise<{ demoSessionId: string } | null>;
 }
 
 export interface TokenGenerator {

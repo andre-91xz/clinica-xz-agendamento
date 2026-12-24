@@ -541,7 +541,10 @@ export class InMemoryDemoSessionRepository implements DemoSessionRepository {
 export class InMemoryChatRepository implements ChatRepository {
   messages = new Map<string, ChatMessageRecord>();
 
-  constructor(private readonly outboxEvents: Map<string, OutboxEventRecord>) {}
+  constructor(
+    private readonly outboxEvents: Map<string, OutboxEventRecord>,
+    private readonly appointments?: Map<string, AppointmentRecord>
+  ) {}
 
   async listByAppointment(
     demoSessionId: string,
@@ -567,6 +570,20 @@ export class InMemoryChatRepository implements ChatRepository {
     };
     now: Date;
   }): Promise<ChatMessageRecord> {
+    if (this.appointments) {
+      const appt = this.appointments.get(input.appointmentId);
+      if (
+        !appt ||
+        appt.demoSessionId !== input.demoSessionId ||
+        appt.version !== input.appointmentVersion ||
+        appt.status !== 'AGUARDANDO_CONFIRMACAO'
+      ) {
+        throw new ConflictError(
+          'Esta solicitação de confirmação foi alterada ou já foi encerrada. Atualize a conversa.'
+        );
+      }
+    }
+
     const duplicateKey = [...this.messages.values()].some(
       (m) =>
         m.demoSessionId === input.demoSessionId &&

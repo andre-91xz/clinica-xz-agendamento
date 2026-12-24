@@ -14,6 +14,16 @@ export async function tryResolveSessionIdFromRequest(
   return verified?.demoSessionId ?? null;
 }
 
+export async function tryResolveSessionIdForRevocation(
+  request: Request,
+  jwtProvider: JwtProvider
+): Promise<string | null> {
+  const token = readCookieFromHeader(request.headers.get('cookie'), ACCESS_COOKIE_NAME);
+  if (!token) return null;
+  const verified = await jwtProvider.verifyAccessTokenIgnoringExpiration(token);
+  return verified?.demoSessionId ?? null;
+}
+
 export async function resolveAuthorizationContext(
   request: Request,
   deps: {

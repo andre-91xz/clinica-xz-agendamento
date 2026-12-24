@@ -75,7 +75,6 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   try {
     const container = getContainer();
-    const body = await parseJsonBody(request, createBodySchema);
     assertCsrfAndOrigin(request, container.appUrl);
 
     const ctx = await resolveAuthorizationContext(request, {
@@ -88,6 +87,8 @@ export async function POST(request: Request) {
       RATE_LIMIT_RULES.APPOINTMENT_WRITE,
       ctx.demoSessionId
     );
+
+    const body = await parseJsonBody(request, createBodySchema);
 
     const useCase = new CreateAppointmentUseCase(
       container.serviceRepo,

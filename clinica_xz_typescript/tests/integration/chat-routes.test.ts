@@ -49,7 +49,7 @@ describe('End-to-end chat simulation & worker propagation', () => {
     const sessionRepo = new InMemoryDemoSessionRepository();
     serviceRepo = new InMemoryServiceRepository();
     appointmentRepo = new InMemoryAppointmentRepository(sessionRepo.clients, serviceRepo);
-    chatRepo = new InMemoryChatRepository(appointmentRepo.outboxEvents);
+    chatRepo = new InMemoryChatRepository(appointmentRepo.outboxEvents, appointmentRepo.appointments);
     const rateLimitRepo = new InMemoryRateLimitRepository();
     const clock = { now: () => new Date('2026-12-24T13:00:00.000Z') };
     container = {
@@ -216,5 +216,57 @@ describe('End-to-end chat simulation & worker propagation', () => {
       )
     ).json();
     expect(crmDetail.appointments[0]?.status).toBe('CONFIRMADO');
+  });
+
+  it('CHAT-02 rejects concurrent reply atomically inside repository transaction when appointment was cancelled or superseded', async () => {
+    const s = await bootstrap();
+    const createRes = await postAppointments(
+      new Request(`${ORIGIN}/api/appointments`, {
+        method: 'POST',
+        headers: {
+          origin: ORIGIN,
+          'x-csrf-token': s.csrfToken,
+          cookie: s.cookieHeader,
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify({
+          serviceId: serviceRepo.services[0].id,
+          startsAt: '2026-12-28T13:00:00.000Z',
+        }),
+      })
+    );
+    const apptId = (await createRes.json()).appointment.id as string;
+    const appt = appointmentRepo.appointments.get(apptId)!;
+    appt.status = 'AGUARDANDO_CONFIRMACAO';
+
+    const originalFindById = appointmentRepo.findById.bind(appointmentRepo);
+    appointmentRepo.findById = async (sid, id) => {
+      const snapshot = await originalFindById(sid, id);
+      // Simulate concurrent cancellation committed right after findById before write tx
+      appt.status = 'CANCELADO';
+      appt.version = 2;
+      return snapshot;
+    };
+
+    const replyRes = await postChatReply(
+      new Request(`${ORIGIN}/api/chat/replies`, {
+        method: 'POST',
+        headers: {
+          origin: ORIGIN,
+          'x-csrf-token': s.csrfToken,
+          cookie: s.cookieHeader,
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify({
+          appointmentId: apptId,
+          expectedVersion: 1,
+          reply: 'CONFIRMAR',
+          idempotencyKey: 'race-key-123456',
+        }),
+      })
+    );
+    expect(replyRes.status).toBe(409);
+    expect(chatRepo.messages.size).toBe(0);
+    expect(appointmentRepo.outboxEvents.size).toBe(1);
   });
 });

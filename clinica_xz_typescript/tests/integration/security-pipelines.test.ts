@@ -1,4 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { POST as postConfirmation } from '@/app/api/appointments/[id]/confirmation/route';
+import { PATCH as patchAppointment } from '@/app/api/appointments/[id]/route';
+import { GET as getAppointments, POST as postAppointments } from '@/app/api/appointments/route';
+import { POST as postChatReply } from '@/app/api/chat/replies/route';
 import { POST as postRefresh } from '@/app/api/demo/refresh/route';
 import { POST as postReset } from '@/app/api/demo/reset/route';
 import { POST as postSession } from '@/app/api/demo/session/route';
@@ -81,6 +85,36 @@ describe('Security pipelines on demo API routes', () => {
       })
     );
     expect(badReset.status).toBe(403);
+  });
+
+  it('SEC-01 rejects missing CSRF with 403 BEFORE body validation on all mutating endpoints and rejects malformed cookies with 401', async () => {
+    const reqInit = {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: '{}',
+    };
+    const resCreate = await postAppointments(new Request(`${ORIGIN}/api/appointments`, reqInit));
+    const resPatch = await patchAppointment(
+      new Request(`${ORIGIN}/api/appointments/not-a-uuid`, { ...reqInit, method: 'PATCH' }),
+      { params: Promise.resolve({ id: 'not-a-uuid' }) }
+    );
+    const resConfirm = await postConfirmation(
+      new Request(`${ORIGIN}/api/appointments/not-a-uuid/confirmation`, reqInit),
+      { params: Promise.resolve({ id: 'not-a-uuid' }) }
+    );
+    const resReply = await postChatReply(new Request(`${ORIGIN}/api/chat/replies`, reqInit));
+
+    expect(resCreate.status).toBe(403);
+    expect(resPatch.status).toBe(403);
+    expect(resConfirm.status).toBe(403);
+    expect(resReply.status).toBe(403);
+
+    const malformedCookieRes = await getAppointments(
+      new Request(`${ORIGIN}/api/appointments?scope=mine`, {
+        headers: { cookie: 'demo_access=%E0%A4%A' },
+      })
+    );
+    expect(malformedCookieRes.status).toBe(401);
   });
 
   it('SEC-02 rejects oversized JSON body with HTTP 413', async () => {

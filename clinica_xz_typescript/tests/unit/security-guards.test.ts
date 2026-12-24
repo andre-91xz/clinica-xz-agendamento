@@ -29,6 +29,18 @@ describe('Security guards & log redaction', () => {
     });
     expect(() => assertAllowedOrigin(evilOrigin, APP_URL)).toThrow(ForbiddenError);
 
+    const refererOnly = new Request(`${APP_URL}/api/demo/session`, {
+      method: 'POST',
+      headers: { referer: `${APP_URL}/` },
+    });
+    expect(() => assertAllowedOrigin(refererOnly, APP_URL)).toThrow(ForbiddenError);
+
+    const spoofPathOrigin = new Request(`${APP_URL}/api/demo/session`, {
+      method: 'POST',
+      headers: { origin: `${APP_URL}/spoof-path` },
+    });
+    expect(() => assertAllowedOrigin(spoofPathOrigin, APP_URL)).toThrow(ForbiddenError);
+
     const validOrigin = new Request(`${APP_URL}/api/demo/session`, {
       method: 'POST',
       headers: { origin: APP_URL },

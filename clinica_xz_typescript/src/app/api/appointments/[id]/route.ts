@@ -35,13 +35,6 @@ export async function PATCH(
 ) {
   try {
     const container = getContainer();
-    const { id } = await context.params;
-    const parsedId = uuidSchema.safeParse(id);
-    if (!parsedId.success) {
-      throw new ValidationError('Identificador de agendamento inválido.');
-    }
-
-    const body = await parseJsonBody(request, patchSchema);
     assertCsrfAndOrigin(request, container.appUrl);
 
     const ctx = await resolveAuthorizationContext(request, {
@@ -54,6 +47,14 @@ export async function PATCH(
       RATE_LIMIT_RULES.APPOINTMENT_WRITE,
       ctx.demoSessionId
     );
+
+    const { id } = await context.params;
+    const parsedId = uuidSchema.safeParse(id);
+    if (!parsedId.success) {
+      throw new ValidationError('Identificador de agendamento inválido.');
+    }
+
+    const body = await parseJsonBody(request, patchSchema);
 
     if (body.action === 'reschedule') {
       const useCase = new RescheduleAppointmentUseCase(

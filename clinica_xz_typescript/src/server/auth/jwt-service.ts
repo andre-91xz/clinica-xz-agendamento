@@ -67,4 +67,24 @@ export class JwtService implements JwtProvider {
       return null;
     }
   }
+
+  async verifyAccessTokenIgnoringExpiration(
+    token: string
+  ): Promise<{ demoSessionId: string } | null> {
+    if (!token) return null;
+    try {
+      const { payload } = await jwtVerify(token, this.key, {
+        algorithms: ['HS256'],
+        issuer: this.issuer,
+        audience: this.audience,
+        // Used strictly to revoke an already-expired session during POST /api/demo/reset
+        clockTolerance: 1_000_000_000,
+      });
+      const sid = typeof payload.sub === 'string' ? payload.sub : null;
+      if (!sid) return null;
+      return { demoSessionId: sid };
+    } catch {
+      return null;
+    }
+  }
 }

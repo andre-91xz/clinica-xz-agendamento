@@ -57,7 +57,12 @@ export function readCookieFromHeader(cookieHeader: string | null, name: string):
     const key = trimmed.slice(0, eqIdx).trim();
     if (key === name) {
       const value = trimmed.slice(eqIdx + 1).trim();
-      return value ? decodeURIComponent(value) : null;
+      if (!value) return null;
+      try {
+        return decodeURIComponent(value);
+      } catch {
+        return null;
+      }
     }
   }
   return null;

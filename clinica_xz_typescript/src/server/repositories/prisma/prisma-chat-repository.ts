@@ -51,6 +51,22 @@ export class PrismaChatRepository implements ChatRepository {
   }): Promise<ChatMessageRecord> {
     try {
       return await this.prisma.$transaction(async (tx) => {
+        // Lock and verify appointment version & status atomically inside the write transaction (CHAT-02)
+        const locked = await tx.$queryRaw<Array<{ id: string }>>`
+          SELECT "id"
+          FROM "appointments"
+          WHERE "id" = ${input.appointmentId}::uuid
+            AND "demo_session_id" = ${input.demoSessionId}::uuid
+            AND "version" = ${input.appointmentVersion}
+            AND "status" = 'AGUARDANDO_CONFIRMACAO'::"AppointmentStatus"
+          FOR UPDATE
+        `;
+        if (locked.length !== 1) {
+          throw new ConflictError(
+            'Esta solicitação de confirmação foi alterada ou já foi encerrada. Atualize a conversa.'
+          );
+        }
+
         const message = await tx.chatMessage.create({
           data: {
             id: input.id,
