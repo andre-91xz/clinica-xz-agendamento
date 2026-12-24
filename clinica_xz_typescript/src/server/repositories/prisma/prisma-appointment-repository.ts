@@ -53,6 +53,12 @@ function isExclusionViolation(error: unknown): boolean {
       return true;
     }
   }
+  if (error instanceof Prisma.PrismaClientUnknownRequestError) {
+    if (typeof error.message === 'string' && error.message.includes('23P01')) return true;
+    if (typeof error.message === 'string' && error.message.includes('appointments_no_overlap_per_session')) {
+      return true;
+    }
+  }
   return false;
 }
 
