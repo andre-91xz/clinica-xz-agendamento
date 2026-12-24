@@ -1,0 +1,77 @@
+@import "tailwindcss";
+
+:root {
+  --bg: #FAF8F6;
+  --surface: #FFFFFF;
+  --muted: #F3ECE9;
+  --ink: #1F1A1D;
+  --ink-muted: #574D53;
+  --accent: #9D3C66;
+  --accent-hover: #832F54;
+  --accent-soft: #F9EDF2;
+  --border: #E7D8DF;
+  --status-info-bg: #EEF2FF;
+  --status-info-fg: #3730A3;
+  --status-warn-bg: #FEF3C7;
+  --status-warn-fg: #92400E;
+  --status-ok-bg: #ECFDF5;
+  --status-ok-fg: #065F46;
+  --status-neutral-bg: #F1F5F9;
+  --status-neutral-fg: #334155;
+  --status-danger-bg: #FEE2E2;
+  --status-danger-fg: #991B1B;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  background: var(--bg);
+  color: var(--ink);
+  margin: 0;
+  padding: 0;
+  font-family: var(--font-inter), system-ui, -apple-system, sans-serif;
+  line-height: 1.5;
+  overflow-x: hidden;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-playfair), Georgia, serif;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 100;
+  background: var(--accent);
+  color: #ffffff;
+  padding: 0.75rem 1rem;
+  font-weight: 600;
+}
+
+.skip-link:focus {
+  left: 0.75rem;
+  top: 0.75rem;
+  border-radius: 0.5rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
