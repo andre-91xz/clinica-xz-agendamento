@@ -24,7 +24,7 @@
 - [x] **S5** CRM enxuto com ficha fictícia e histórico em fonte única - CRM-01..02
   Where: `src/application/use-cases/clients/`, `src/app/api/clients/`, `src/app/crm/page.tsx`, `src/app/crm/[id]/page.tsx`, `src/components/crm/`, `tests/`
   Agents: `backend-dados` (consultas isoladas por sessão e 404 para cross-session) + `frontend-ui` (lista `/crm` e ficha `/crm/[id]` refletindo `appointments.status`)
-- [ ] **S6** Worker independente, outbox publisher, RabbitMQ (retry/DLQ), consumidores idempotentes e limpeza periódica - MSG-01..06
+- [x] **S6** Worker independente, outbox publisher, RabbitMQ (retry/DLQ), consumidores idempotentes e limpeza periódica - MSG-01..06
   Where: `src/messaging/`, `worker/index.ts`, `worker/publisher.ts`, `worker/cleanup.ts`, `worker/consumers/`, `tests/unit/`, `tests/integration/`
   Agents: `worker-mensageria` (exchange `clinic.events`, `x-dead-letter-routing-key` dedicado por fila, checagem de sessão/agendamento antes de `processed_events`, marcador `async_error_*` em DLQ, telemetria 60s e loop de limpeza 60m)
 - [ ] **S7** Simulador de WhatsApp, respostas idempotentes e sincronização via polling - CHAT-01..05
