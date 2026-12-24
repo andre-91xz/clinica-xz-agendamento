@@ -1,8 +1,21 @@
 import type {
   AppointmentRecord,
+  ChatMessageRecord,
   ClientRecord,
   ServiceRecord,
 } from '@/application/ports/repositories';
+
+export function toChatMessageDTO(message: ChatMessageRecord) {
+  return {
+    id: message.id,
+    appointmentId: message.appointmentId,
+    appointmentVersion: message.appointmentVersion,
+    direction: message.direction,
+    kind: message.kind,
+    body: message.body,
+    createdAt: message.createdAt.toISOString(),
+  };
+}
 
 export function toClientDTO(client: ClientRecord) {
   return {

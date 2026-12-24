@@ -1,5 +1,6 @@
 import type {
   AppointmentRepository,
+  ChatRepository,
   ClientRepository,
   Clock,
   DemoSessionRepository,
@@ -12,6 +13,7 @@ import { JwtService } from '@/server/auth/jwt-service';
 import { OpaqueTokenService } from '@/server/auth/opaque-token-service';
 import { getPrismaClient } from '@/server/repositories/prisma/client';
 import { PrismaAppointmentRepository } from '@/server/repositories/prisma/prisma-appointment-repository';
+import { PrismaChatRepository } from '@/server/repositories/prisma/prisma-chat-repository';
 import { PrismaClientRepository } from '@/server/repositories/prisma/prisma-client-repository';
 import { PrismaDemoSessionRepository } from '@/server/repositories/prisma/prisma-demo-session-repository';
 import { PrismaRateLimitRepository } from '@/server/repositories/prisma/prisma-rate-limit-repository';
@@ -24,6 +26,7 @@ export interface AppContainer {
   clientRepo: ClientRepository;
   serviceRepo: ServiceRepository;
   appointmentRepo: AppointmentRepository;
+  chatRepo: ChatRepository;
   rateLimitRepo: RateLimitRepository;
   rateLimitService: RateLimitService;
   jwtProvider: JwtProvider;
@@ -64,6 +67,7 @@ export function getContainer(): AppContainer {
     clientRepo: new PrismaClientRepository(prisma),
     serviceRepo: new PrismaServiceRepository(prisma),
     appointmentRepo: new PrismaAppointmentRepository(prisma),
+    chatRepo: new PrismaChatRepository(prisma),
     rateLimitRepo,
     rateLimitService: new RateLimitService(rateLimitRepo, clock),
     jwtProvider: new JwtService({ secret, issuer, audience }),

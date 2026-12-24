@@ -3,6 +3,8 @@ import type {
   AppointmentFilter,
   AppointmentRecord,
   AppointmentRepository,
+  ChatMessageRecord,
+  ChatRepository,
   ClientRecord,
   ClientRepository,
   DemoSessionRecord,
@@ -533,6 +535,79 @@ export class InMemoryDemoSessionRepository implements DemoSessionRepository {
       this.rateLimitCounters.delete(key);
     }
     return expiredKeys.length;
+  }
+}
+
+export class InMemoryChatRepository implements ChatRepository {
+  messages = new Map<string, ChatMessageRecord>();
+
+  constructor(private readonly outboxEvents: Map<string, OutboxEventRecord>) {}
+
+  async listByAppointment(
+    demoSessionId: string,
+    appointmentId: string
+  ): Promise<ChatMessageRecord[]> {
+    return [...this.messages.values()]
+      .filter((m) => m.demoSessionId === demoSessionId && m.appointmentId === appointmentId)
+      .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
+      .map((m) => ({ ...m }));
+  }
+
+  async createClientReplyWithOutbox(input: {
+    id: string;
+    demoSessionId: string;
+    appointmentId: string;
+    appointmentVersion: number;
+    body: string;
+    idempotencyKey: string;
+    outboxEvent: {
+      id: string;
+      type: string;
+      payload: Record<string, unknown>;
+    };
+    now: Date;
+  }): Promise<ChatMessageRecord> {
+    const duplicateKey = [...this.messages.values()].some(
+      (m) =>
+        m.demoSessionId === input.demoSessionId &&
+        m.appointmentId === input.appointmentId &&
+        m.idempotencyKey === input.idempotencyKey
+    );
+    const duplicateVersionReply = [...this.messages.values()].some(
+      (m) =>
+        m.demoSessionId === input.demoSessionId &&
+        m.appointmentId === input.appointmentId &&
+        m.appointmentVersion === input.appointmentVersion &&
+        m.direction === 'CLIENT'
+    );
+    if (duplicateKey || duplicateVersionReply) {
+      throw new ConflictError(
+        'Já existe uma resposta registrada para esta confirmação. Aguarde o processamento.'
+      );
+    }
+
+    const record: ChatMessageRecord = {
+      id: input.id,
+      demoSessionId: input.demoSessionId,
+      appointmentId: input.appointmentId,
+      appointmentVersion: input.appointmentVersion,
+      direction: 'CLIENT',
+      kind: 'CLIENT_REPLY',
+      body: input.body,
+      idempotencyKey: input.idempotencyKey,
+      createdAt: input.now,
+    };
+    this.messages.set(record.id, record);
+    this.outboxEvents.set(input.outboxEvent.id, {
+      id: input.outboxEvent.id,
+      demoSessionId: input.demoSessionId,
+      type: input.outboxEvent.type,
+      payload: input.outboxEvent.payload,
+      createdAt: input.now,
+      publishedAt: null,
+      lockedUntil: null,
+    });
+    return { ...record };
   }
 }
 

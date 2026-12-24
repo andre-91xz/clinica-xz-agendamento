@@ -175,6 +175,39 @@ export interface TokenGenerator {
   hashToken(raw: string): string;
 }
 
+export interface ChatMessageRecord {
+  id: string;
+  demoSessionId: string;
+  appointmentId: string;
+  appointmentVersion: number;
+  direction: 'CLINIC' | 'CLIENT';
+  kind: 'CONFIRMATION_REQUEST' | 'CLIENT_REPLY' | 'CONFIRMATION_RESULT';
+  body: string;
+  idempotencyKey: string | null;
+  createdAt: Date;
+}
+
+export interface ChatRepository {
+  listByAppointment(
+    demoSessionId: string,
+    appointmentId: string
+  ): Promise<ChatMessageRecord[]>;
+  createClientReplyWithOutbox(input: {
+    id: string;
+    demoSessionId: string;
+    appointmentId: string;
+    appointmentVersion: number;
+    body: string;
+    idempotencyKey: string;
+    outboxEvent: {
+      id: string;
+      type: string;
+      payload: Record<string, unknown>;
+    };
+    now: Date;
+  }): Promise<ChatMessageRecord>;
+}
+
 export interface RateLimitRepository {
   increment(input: { keyHash: string; windowStart: Date; expiresAt: Date }): Promise<number>;
 }

@@ -27,7 +27,7 @@
 - [x] **S6** Worker independente, outbox publisher, RabbitMQ (retry/DLQ), consumidores idempotentes e limpeza periódica - MSG-01..06
   Where: `src/messaging/`, `worker/index.ts`, `worker/publisher.ts`, `worker/cleanup.ts`, `worker/consumers/`, `tests/unit/`, `tests/integration/`
   Agents: `worker-mensageria` (exchange `clinic.events`, `x-dead-letter-routing-key` dedicado por fila, checagem de sessão/agendamento antes de `processed_events`, marcador `async_error_*` em DLQ, telemetria 60s e loop de limpeza 60m)
-- [ ] **S7** Simulador de WhatsApp, respostas idempotentes e sincronização via polling - CHAT-01..05
+- [x] **S7** Simulador de WhatsApp, respostas idempotentes e sincronização via polling - CHAT-01..05
   Where: `src/application/use-cases/chat/`, `src/app/api/chat/`, `src/app/whatsapp/page.tsx`, `src/components/chat/`, `tests/`
   Agents: `backend-dados` (`GET /api/chat` com `pendingReply`/`processingError`, `POST /api/chat/replies` retornando `202` sem alterar `appointments.status` e proteção única por versão) + `frontend-ui` (`/whatsapp` explicitamente simulado, `Processando`, timeout 30s, `aria-live` e `Retry-After`)
 - [ ] **S8** Containers multi-stage (`web`/`worker`), Compose/Dokploy, `.env.example`, `README.md` e revisão QA/Segurança - INFRA-01

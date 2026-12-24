@@ -8,6 +8,7 @@ import { setContainerForTests, type AppContainer } from '@/server/container';
 import { RateLimitService } from '@/server/security/rate-limit-service';
 import {
   InMemoryAppointmentRepository,
+  InMemoryChatRepository,
   InMemoryClientRepository,
   InMemoryDemoSessionRepository,
   InMemoryRateLimitRepository,
@@ -31,6 +32,7 @@ describe('Security pipelines on demo API routes', () => {
       clientRepo: new InMemoryClientRepository(sessionRepo.clients),
       serviceRepo,
       appointmentRepo,
+      chatRepo: new InMemoryChatRepository(appointmentRepo.outboxEvents),
       rateLimitRepo,
       rateLimitService: new RateLimitService(rateLimitRepo, clock),
       jwtProvider: new JwtService({

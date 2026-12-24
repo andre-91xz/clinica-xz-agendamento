@@ -8,6 +8,7 @@ import { setContainerForTests, type AppContainer } from '@/server/container';
 import { RateLimitService } from '@/server/security/rate-limit-service';
 import {
   InMemoryAppointmentRepository,
+  InMemoryChatRepository,
   InMemoryClientRepository,
   InMemoryDemoSessionRepository,
   InMemoryRateLimitRepository,
@@ -35,13 +36,15 @@ describe('CRM route handlers', () => {
   beforeEach(() => {
     const sessionRepo = new InMemoryDemoSessionRepository();
     const serviceRepo = new InMemoryServiceRepository();
+    const appointmentRepo = new InMemoryAppointmentRepository(sessionRepo.clients, serviceRepo);
     const rateLimitRepo = new InMemoryRateLimitRepository();
     const clock = { now: () => new Date('2026-12-24T13:00:00.000Z') };
     container = {
       sessionRepo,
       clientRepo: new InMemoryClientRepository(sessionRepo.clients),
       serviceRepo,
-      appointmentRepo: new InMemoryAppointmentRepository(sessionRepo.clients, serviceRepo),
+      appointmentRepo,
+      chatRepo: new InMemoryChatRepository(appointmentRepo.outboxEvents),
       rateLimitRepo,
       rateLimitService: new RateLimitService(rateLimitRepo, clock),
       jwtProvider: new JwtService({
