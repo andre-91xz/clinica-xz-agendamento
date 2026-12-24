@@ -9,8 +9,10 @@ import { resolveAuthorizationContext } from '@/server/auth/session-resolver';
 import { setContainerForTests, type AppContainer } from '@/server/container';
 import { RateLimitService } from '@/server/security/rate-limit-service';
 import {
+  InMemoryAppointmentRepository,
   InMemoryDemoSessionRepository,
   InMemoryRateLimitRepository,
+  InMemoryServiceRepository,
 } from '../helpers/in-memory-db';
 
 const ORIGIN = 'https://demo.clinicalumiere.test';
@@ -45,10 +47,14 @@ describe('Demo session route handlers', () => {
 
   beforeEach(() => {
     repo = new InMemoryDemoSessionRepository();
+    const serviceRepo = new InMemoryServiceRepository();
+    const appointmentRepo = new InMemoryAppointmentRepository(repo.clients, serviceRepo);
     const rateLimitRepo = new InMemoryRateLimitRepository();
     const clock = { now: () => new Date('2026-12-24T15:00:00.000Z') };
     container = {
       sessionRepo: repo,
+      serviceRepo,
+      appointmentRepo,
       rateLimitRepo,
       rateLimitService: new RateLimitService(rateLimitRepo, clock),
       jwtProvider: new JwtService({

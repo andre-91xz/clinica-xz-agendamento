@@ -1,3 +1,4 @@
+import type { AppointmentStatus } from '@/domain/appointments/appointment-entity';
 import type { SessionClientSummary } from '@/domain/auth/authorization-context';
 
 export interface DemoSessionRecord {
@@ -12,6 +13,86 @@ export interface DemoSessionRecord {
 export interface DemoSessionWithVisitor {
   session: DemoSessionRecord;
   visitor: SessionClientSummary;
+}
+
+export interface ServiceRecord {
+  id: string;
+  slug: string;
+  name: string;
+  durationMinutes: number;
+  priceCents: number;
+  active: boolean;
+}
+
+export interface AppointmentRecord {
+  id: string;
+  demoSessionId: string;
+  clientId: string;
+  clientName: string;
+  clientPhoneMasked: string;
+  clientIsVisitor: boolean;
+  serviceId: string;
+  serviceName: string;
+  serviceDurationMinutes: number;
+  servicePriceCents: number;
+  startsAt: Date;
+  endsAt: Date;
+  status: AppointmentStatus;
+  version: number;
+  asyncErrorVersion: number | null;
+  asyncErrorAt: Date | null;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface OutboxEventRecord {
+  id: string;
+  demoSessionId: string;
+  type: string;
+  payload: Record<string, unknown>;
+  createdAt: Date;
+  publishedAt: Date | null;
+  lockedUntil: Date | null;
+}
+
+export interface AppointmentFilter {
+  demoSessionId: string;
+  clientId?: string;
+  startsAtGte?: Date;
+  startsAtLt?: Date;
+  status?: AppointmentStatus;
+  limit: number;
+  offset: number;
+}
+
+export interface ServiceRepository {
+  listActive(): Promise<ServiceRecord[]>;
+  findActiveById(id: string): Promise<ServiceRecord | null>;
+}
+
+export interface AppointmentRepository {
+  findActiveIntervals(input: {
+    demoSessionId: string;
+    rangeStart: Date;
+    rangeEnd: Date;
+    excludeAppointmentId?: string;
+  }): Promise<Array<{ startsAt: Date; endsAt: Date }>>;
+  findById(demoSessionId: string, appointmentId: string): Promise<AppointmentRecord | null>;
+  list(filter: AppointmentFilter): Promise<{ items: AppointmentRecord[]; total: number }>;
+  createWithOutbox(input: {
+    id: string;
+    demoSessionId: string;
+    clientId: string;
+    serviceId: string;
+    startsAt: Date;
+    endsAt: Date;
+    outboxEvent: {
+      id: string;
+      type: string;
+      payload: Record<string, unknown>;
+    };
+    now: Date;
+  }): Promise<AppointmentRecord>;
 }
 
 export interface DemoSessionRepository {

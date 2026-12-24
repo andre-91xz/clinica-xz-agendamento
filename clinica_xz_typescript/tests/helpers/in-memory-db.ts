@@ -1,28 +1,210 @@
 import { randomUUID } from 'node:crypto';
 import type {
+  AppointmentFilter,
+  AppointmentRecord,
+  AppointmentRepository,
   DemoSessionRecord,
   DemoSessionRepository,
   DemoSessionWithVisitor,
+  OutboxEventRecord,
   RateLimitRepository,
+  ServiceRecord,
+  ServiceRepository,
 } from '@/application/ports/repositories';
-import { DEMO_SESSION_SEED_CLIENTS } from '@/domain/catalog/seed-services';
+import { DEMO_SESSION_SEED_CLIENTS, GLOBAL_SERVICES_SEED } from '@/domain/catalog/seed-services';
+import { ConflictError } from '@/domain/auth/errors';
 import type { SessionClientSummary } from '@/domain/auth/authorization-context';
 
 export interface InMemoryClientRow extends SessionClientSummary {
   demoSessionId: string;
 }
 
-export interface InMemoryAppointmentRow {
-  id: string;
-  demoSessionId: string;
-  clientId: string;
-  status: string;
+export class InMemoryServiceRepository implements ServiceRepository {
+  services: ServiceRecord[] = GLOBAL_SERVICES_SEED.map((def, idx) => ({
+    id: `00000000-0000-4000-8000-00000000000${idx + 1}`,
+    slug: def.slug,
+    name: def.name,
+    durationMinutes: def.durationMinutes,
+    priceCents: def.priceCents,
+    active: true,
+  }));
+
+  async listActive(): Promise<ServiceRecord[]> {
+    return this.services.filter((s) => s.active).map((s) => ({ ...s }));
+  }
+
+  async findActiveById(id: string): Promise<ServiceRecord | null> {
+    const found = this.services.find((s) => s.id === id && s.active);
+    return found ? { ...found } : null;
+  }
+}
+
+export class InMemoryAppointmentRepository implements AppointmentRepository {
+  appointments = new Map<string, AppointmentRecord>();
+  outboxEvents = new Map<string, OutboxEventRecord>();
+  failNextOutbox = false;
+
+  constructor(
+    private readonly clients: Map<string, InMemoryClientRow>,
+    private readonly serviceRepo: InMemoryServiceRepository
+  ) {}
+
+  async findActiveIntervals(input: {
+    demoSessionId: string;
+    rangeStart: Date;
+    rangeEnd: Date;
+    excludeAppointmentId?: string;
+  }): Promise<Array<{ startsAt: Date; endsAt: Date }>> {
+    return [...this.appointments.values()]
+      .filter(
+        (appt) =>
+          appt.demoSessionId === input.demoSessionId &&
+          appt.status !== 'CANCELADO' &&
+          appt.id !== input.excludeAppointmentId &&
+          appt.startsAt.getTime() < input.rangeEnd.getTime() &&
+          appt.endsAt.getTime() > input.rangeStart.getTime()
+      )
+      .map((appt) => ({ startsAt: appt.startsAt, endsAt: appt.endsAt }));
+  }
+
+  async findById(
+    demoSessionId: string,
+    appointmentId: string
+  ): Promise<AppointmentRecord | null> {
+    const row = this.appointments.get(appointmentId);
+    if (!row || row.demoSessionId !== demoSessionId) return null;
+    return { ...row };
+  }
+
+  async list(
+    filter: AppointmentFilter
+  ): Promise<{ items: AppointmentRecord[]; total: number }> {
+    const matched = [...this.appointments.values()]
+      .filter((appt) => {
+        if (appt.demoSessionId !== filter.demoSessionId) return false;
+        if (filter.clientId && appt.clientId !== filter.clientId) return false;
+        if (filter.status && appt.status !== filter.status) return false;
+        if (filter.startsAtGte && appt.startsAt.getTime() < filter.startsAtGte.getTime()) {
+          return false;
+        }
+        if (filter.startsAtLt && appt.startsAt.getTime() >= filter.startsAtLt.getTime()) {
+          return false;
+        }
+        return true;
+      })
+      .sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime());
+
+    return {
+      items: matched
+        .slice(filter.offset, filter.offset + filter.limit)
+        .map((appt) => ({ ...appt })),
+      total: matched.length,
+    };
+  }
+
+  private hasOverlap(
+    demoSessionId: string,
+    startsAt: Date,
+    endsAt: Date,
+    excludeId?: string
+  ): boolean {
+    return [...this.appointments.values()].some(
+      (appt) =>
+        appt.demoSessionId === demoSessionId &&
+        appt.status !== 'CANCELADO' &&
+        appt.id !== excludeId &&
+        startsAt.getTime() < appt.endsAt.getTime() &&
+        endsAt.getTime() > appt.startsAt.getTime()
+    );
+  }
+
+  async createWithOutbox(input: {
+    id: string;
+    demoSessionId: string;
+    clientId: string;
+    serviceId: string;
+    startsAt: Date;
+    endsAt: Date;
+    outboxEvent: {
+      id: string;
+      type: string;
+      payload: Record<string, unknown>;
+    };
+    now: Date;
+  }): Promise<AppointmentRecord> {
+    if (this.hasOverlap(input.demoSessionId, input.startsAt, input.endsAt)) {
+      throw new ConflictError(
+        'Este horário acabou de ser ocupado. Por favor, escolha outro horário disponível.'
+      );
+    }
+
+    const client = this.clients.get(input.clientId);
+    const service = await this.serviceRepo.findActiveById(input.serviceId);
+    if (!client || client.demoSessionId !== input.demoSessionId || !service) {
+      throw new Error('Invalid client or service for in-memory appointment creation.');
+    }
+
+    // Re-check synchronously after await to mirror PostgreSQL btree_gist atomic exclusion
+    if (this.hasOverlap(input.demoSessionId, input.startsAt, input.endsAt)) {
+      throw new ConflictError(
+        'Este horário acabou de ser ocupado. Por favor, escolha outro horário disponível.'
+      );
+    }
+
+    const apptBackup = new Map(this.appointments);
+    const outboxBackup = new Map(this.outboxEvents);
+
+    try {
+      const record: AppointmentRecord = {
+        id: input.id,
+        demoSessionId: input.demoSessionId,
+        clientId: input.clientId,
+        clientName: client.name,
+        clientPhoneMasked: client.phoneMasked,
+        clientIsVisitor: client.isVisitor,
+        serviceId: input.serviceId,
+        serviceName: service.name,
+        serviceDurationMinutes: service.durationMinutes,
+        servicePriceCents: service.priceCents,
+        startsAt: input.startsAt,
+        endsAt: input.endsAt,
+        status: 'AGENDADO',
+        version: 1,
+        asyncErrorVersion: null,
+        asyncErrorAt: null,
+        createdAt: input.now,
+        updatedAt: input.now,
+      };
+      this.appointments.set(record.id, record);
+
+      if (this.failNextOutbox) {
+        this.failNextOutbox = false;
+        throw new Error('Simulated outbox write failure');
+      }
+
+      this.outboxEvents.set(input.outboxEvent.id, {
+        id: input.outboxEvent.id,
+        demoSessionId: input.demoSessionId,
+        type: input.outboxEvent.type,
+        payload: input.outboxEvent.payload,
+        createdAt: input.now,
+        publishedAt: null,
+        lockedUntil: null,
+      });
+
+      return { ...record };
+    } catch (err) {
+      this.appointments = apptBackup;
+      this.outboxEvents = outboxBackup;
+      throw err;
+    }
+  }
 }
 
 export class InMemoryDemoSessionRepository implements DemoSessionRepository {
   sessions = new Map<string, DemoSessionRecord>();
   clients = new Map<string, InMemoryClientRow>();
-  appointments = new Map<string, InMemoryAppointmentRow>();
+  appointments = new Map<string, { id: string; demoSessionId: string; clientId: string; status: string }>();
   chatMessages = new Map<string, { id: string; demoSessionId: string }>();
   rateLimitCounters = new Map<string, { keyHash: string; windowStart: Date; expiresAt: Date }>();
   failOnSeed = false;
@@ -58,7 +240,6 @@ export class InMemoryDemoSessionRepository implements DemoSessionRepository {
     expiresAt: Date;
     now: Date;
   }): Promise<DemoSessionWithVisitor> {
-    // Transactional snapshot so seed failure rolls back session + clients + appointments.
     const sessionBackup = new Map(this.sessions);
     const clientsBackup = new Map(this.clients);
     const appointmentsBackup = new Map(this.appointments);

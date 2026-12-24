@@ -7,8 +7,10 @@ import { OpaqueTokenService } from '@/server/auth/opaque-token-service';
 import { setContainerForTests, type AppContainer } from '@/server/container';
 import { RateLimitService } from '@/server/security/rate-limit-service';
 import {
+  InMemoryAppointmentRepository,
   InMemoryDemoSessionRepository,
   InMemoryRateLimitRepository,
+  InMemoryServiceRepository,
 } from '../helpers/in-memory-db';
 
 const ORIGIN = 'https://demo.clinicalumiere.test';
@@ -18,10 +20,15 @@ describe('Security pipelines on demo API routes', () => {
   let rateLimitRepo: InMemoryRateLimitRepository;
 
   beforeEach(() => {
+    const sessionRepo = new InMemoryDemoSessionRepository();
+    const serviceRepo = new InMemoryServiceRepository();
+    const appointmentRepo = new InMemoryAppointmentRepository(sessionRepo.clients, serviceRepo);
     rateLimitRepo = new InMemoryRateLimitRepository();
     const clock = { now: () => new Date('2026-12-24T15:00:00.000Z') };
     container = {
-      sessionRepo: new InMemoryDemoSessionRepository(),
+      sessionRepo,
+      serviceRepo,
+      appointmentRepo,
       rateLimitRepo,
       rateLimitService: new RateLimitService(rateLimitRepo, clock),
       jwtProvider: new JwtService({

@@ -15,7 +15,7 @@
 - [x] **S2** Proteção CSRF/origem, validação de entrada, rate limiting no PostgreSQL e blindagem de segredos - SEC-01..04
   Where: `src/server/security/`, `src/server/http/`, `src/app/api/demo/`, `tests/unit/`, `tests/integration/`
   Agents: `backend-dados` (5 pipelines distintos de validação, `extractTrustedClientIp` com `TRUSTED_PROXY_HOPS`, `JsonBodyGuard` 16 KB, rate limit fail-closed `503` e redação de logs)
-- [ ] **S3** Catálogo global, disponibilidade, agendamento concorrente e Minhas consultas - BOOK-01..05, MINE-01
+- [x] **S3** Catálogo global, disponibilidade, agendamento concorrente e Minhas consultas - BOOK-01..05, MINE-01
   Where: `prisma/seed.ts`, `src/domain/availability/`, `src/domain/appointments/`, `src/application/use-cases/appointments/`, `src/app/api/services/`, `src/app/api/availability/`, `src/app/api/appointments/`, `src/app/page.tsx`, `src/app/minhas-consultas/page.tsx`, `src/hooks/use-visibility-polling.ts`, `tests/`
   Agents: `backend-dados` (seed dos 4 serviços, cálculo `America/Sao_Paulo`, criação transacional + outbox, mapeamento `23P01` → `409`) + `frontend-ui` (wizard `/` em 4 etapas e `/minhas-consultas` com polling 5s)
 - [ ] **S4** Painel administrativo: filtros, transições com versão, remarcação e reenvio - ADM-01..05
