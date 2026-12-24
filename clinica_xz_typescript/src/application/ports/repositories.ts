@@ -93,6 +93,40 @@ export interface AppointmentRepository {
     };
     now: Date;
   }): Promise<AppointmentRecord>;
+  updateStatusConditional(input: {
+    demoSessionId: string;
+    appointmentId: string;
+    expectedVersion: number;
+    expectedCurrentStatus: AppointmentStatus;
+    nextStatus: AppointmentStatus;
+    now: Date;
+  }): Promise<AppointmentRecord | null>;
+  rescheduleWithOptionalOutbox(input: {
+    demoSessionId: string;
+    appointmentId: string;
+    expectedVersion: number;
+    expectedCurrentStatus: AppointmentStatus;
+    startsAt: Date;
+    endsAt: Date;
+    outboxEvent: {
+      id: string;
+      type: string;
+      payload: Record<string, unknown>;
+    } | null;
+    now: Date;
+  }): Promise<AppointmentRecord | null>;
+  requestConfirmationWithOutbox(input: {
+    demoSessionId: string;
+    appointmentId: string;
+    expectedVersion: number;
+    expectedCurrentStatus: AppointmentStatus;
+    outboxEvent: {
+      id: string;
+      type: string;
+      payload: Record<string, unknown>;
+    };
+    now: Date;
+  }): Promise<AppointmentRecord | null>;
 }
 
 export interface DemoSessionRepository {

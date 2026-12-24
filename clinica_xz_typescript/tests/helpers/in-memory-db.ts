@@ -199,6 +199,129 @@ export class InMemoryAppointmentRepository implements AppointmentRepository {
       throw err;
     }
   }
+
+  async updateStatusConditional(input: {
+    demoSessionId: string;
+    appointmentId: string;
+    expectedVersion: number;
+    expectedCurrentStatus: AppointmentRecord['status'];
+    nextStatus: AppointmentRecord['status'];
+    now: Date;
+  }): Promise<AppointmentRecord | null> {
+    const existing = this.appointments.get(input.appointmentId);
+    if (
+      !existing ||
+      existing.demoSessionId !== input.demoSessionId ||
+      existing.version !== input.expectedVersion ||
+      existing.status !== input.expectedCurrentStatus
+    ) {
+      return null;
+    }
+    const updated: AppointmentRecord = {
+      ...existing,
+      status: input.nextStatus,
+      version: existing.version + 1,
+      updatedAt: input.now,
+    };
+    this.appointments.set(updated.id, updated);
+    return { ...updated };
+  }
+
+  async rescheduleWithOptionalOutbox(input: {
+    demoSessionId: string;
+    appointmentId: string;
+    expectedVersion: number;
+    expectedCurrentStatus: AppointmentRecord['status'];
+    startsAt: Date;
+    endsAt: Date;
+    outboxEvent: {
+      id: string;
+      type: string;
+      payload: Record<string, unknown>;
+    } | null;
+    now: Date;
+  }): Promise<AppointmentRecord | null> {
+    const existing = this.appointments.get(input.appointmentId);
+    if (
+      !existing ||
+      existing.demoSessionId !== input.demoSessionId ||
+      existing.version !== input.expectedVersion ||
+      existing.status !== input.expectedCurrentStatus
+    ) {
+      return null;
+    }
+    if (this.hasOverlap(input.demoSessionId, input.startsAt, input.endsAt, input.appointmentId)) {
+      throw new ConflictError(
+        'Este horário acabou de ser ocupado. Por favor, escolha outro horário disponível.'
+      );
+    }
+
+    const updated: AppointmentRecord = {
+      ...existing,
+      startsAt: input.startsAt,
+      endsAt: input.endsAt,
+      status: 'AGENDADO',
+      version: existing.version + 1,
+      asyncErrorAt: null,
+      asyncErrorVersion: null,
+      updatedAt: input.now,
+    };
+    this.appointments.set(updated.id, updated);
+    if (input.outboxEvent) {
+      this.outboxEvents.set(input.outboxEvent.id, {
+        id: input.outboxEvent.id,
+        demoSessionId: input.demoSessionId,
+        type: input.outboxEvent.type,
+        payload: input.outboxEvent.payload,
+        createdAt: input.now,
+        publishedAt: null,
+        lockedUntil: null,
+      });
+    }
+    return { ...updated };
+  }
+
+  async requestConfirmationWithOutbox(input: {
+    demoSessionId: string;
+    appointmentId: string;
+    expectedVersion: number;
+    expectedCurrentStatus: AppointmentRecord['status'];
+    outboxEvent: {
+      id: string;
+      type: string;
+      payload: Record<string, unknown>;
+    };
+    now: Date;
+  }): Promise<AppointmentRecord | null> {
+    const existing = this.appointments.get(input.appointmentId);
+    if (
+      !existing ||
+      existing.demoSessionId !== input.demoSessionId ||
+      existing.version !== input.expectedVersion ||
+      existing.status !== input.expectedCurrentStatus
+    ) {
+      return null;
+    }
+    const updated: AppointmentRecord = {
+      ...existing,
+      status: 'AGENDADO',
+      version: existing.version + 1,
+      asyncErrorAt: null,
+      asyncErrorVersion: null,
+      updatedAt: input.now,
+    };
+    this.appointments.set(updated.id, updated);
+    this.outboxEvents.set(input.outboxEvent.id, {
+      id: input.outboxEvent.id,
+      demoSessionId: input.demoSessionId,
+      type: input.outboxEvent.type,
+      payload: input.outboxEvent.payload,
+      createdAt: input.now,
+      publishedAt: null,
+      lockedUntil: null,
+    });
+    return { ...updated };
+  }
 }
 
 export class InMemoryDemoSessionRepository implements DemoSessionRepository {

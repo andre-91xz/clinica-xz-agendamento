@@ -182,4 +182,154 @@ export class PrismaAppointmentRepository implements AppointmentRepository {
       throw error;
     }
   }
+
+  async updateStatusConditional(input: {
+    demoSessionId: string;
+    appointmentId: string;
+    expectedVersion: number;
+    expectedCurrentStatus: AppointmentRecord['status'];
+    nextStatus: AppointmentRecord['status'];
+    now: Date;
+  }): Promise<AppointmentRecord | null> {
+    return this.prisma.$transaction(async (tx) => {
+      const updated = await tx.appointment.updateMany({
+        where: {
+          id: input.appointmentId,
+          demoSessionId: input.demoSessionId,
+          version: input.expectedVersion,
+          status: input.expectedCurrentStatus,
+        },
+        data: {
+          status: input.nextStatus,
+          version: { increment: 1 },
+          updatedAt: input.now,
+        },
+      });
+      if (updated.count !== 1) return null;
+
+      const row = await tx.appointment.findFirst({
+        where: { id: input.appointmentId, demoSessionId: input.demoSessionId },
+        include: {
+          client: { select: { name: true, phoneMasked: true, isVisitor: true } },
+          service: { select: { name: true, durationMinutes: true, priceCents: true } },
+        },
+      });
+      return row ? mapAppointment(row) : null;
+    });
+  }
+
+  async rescheduleWithOptionalOutbox(input: {
+    demoSessionId: string;
+    appointmentId: string;
+    expectedVersion: number;
+    expectedCurrentStatus: AppointmentRecord['status'];
+    startsAt: Date;
+    endsAt: Date;
+    outboxEvent: {
+      id: string;
+      type: string;
+      payload: Record<string, unknown>;
+    } | null;
+    now: Date;
+  }): Promise<AppointmentRecord | null> {
+    try {
+      return await this.prisma.$transaction(async (tx) => {
+        const updated = await tx.appointment.updateMany({
+          where: {
+            id: input.appointmentId,
+            demoSessionId: input.demoSessionId,
+            version: input.expectedVersion,
+            status: input.expectedCurrentStatus,
+          },
+          data: {
+            startsAt: input.startsAt,
+            endsAt: input.endsAt,
+            status: 'AGENDADO',
+            version: { increment: 1 },
+            asyncErrorAt: null,
+            asyncErrorVersion: null,
+            updatedAt: input.now,
+          },
+        });
+        if (updated.count !== 1) return null;
+
+        if (input.outboxEvent) {
+          await tx.outboxEvent.create({
+            data: {
+              id: input.outboxEvent.id,
+              demoSessionId: input.demoSessionId,
+              type: input.outboxEvent.type,
+              payload: input.outboxEvent.payload as Prisma.InputJsonValue,
+            },
+          });
+        }
+
+        const row = await tx.appointment.findFirst({
+          where: { id: input.appointmentId, demoSessionId: input.demoSessionId },
+          include: {
+            client: { select: { name: true, phoneMasked: true, isVisitor: true } },
+            service: { select: { name: true, durationMinutes: true, priceCents: true } },
+          },
+        });
+        return row ? mapAppointment(row) : null;
+      });
+    } catch (error) {
+      if (isExclusionViolation(error)) {
+        throw new ConflictError(
+          'Este horário acabou de ser ocupado. Por favor, escolha outro horário disponível.'
+        );
+      }
+      throw error;
+    }
+  }
+
+  async requestConfirmationWithOutbox(input: {
+    demoSessionId: string;
+    appointmentId: string;
+    expectedVersion: number;
+    expectedCurrentStatus: AppointmentRecord['status'];
+    outboxEvent: {
+      id: string;
+      type: string;
+      payload: Record<string, unknown>;
+    };
+    now: Date;
+  }): Promise<AppointmentRecord | null> {
+    return this.prisma.$transaction(async (tx) => {
+      const updated = await tx.appointment.updateMany({
+        where: {
+          id: input.appointmentId,
+          demoSessionId: input.demoSessionId,
+          version: input.expectedVersion,
+          status: input.expectedCurrentStatus,
+        },
+        data: {
+          status: 'AGENDADO',
+          version: { increment: 1 },
+          asyncErrorAt: null,
+          asyncErrorVersion: null,
+          updatedAt: input.now,
+        },
+      });
+      if (updated.count !== 1) return null;
+
+      await tx.outboxEvent.create({
+        data: {
+          id: input.outboxEvent.id,
+          demoSessionId: input.demoSessionId,
+          type: input.outboxEvent.type,
+          payload: input.outboxEvent.payload as Prisma.InputJsonValue,
+        },
+      });
+
+      const row = await tx.appointment.findFirst({
+        where: { id: input.appointmentId, demoSessionId: input.demoSessionId },
+        include: {
+          client: { select: { name: true, phoneMasked: true, isVisitor: true } },
+          service: { select: { name: true, durationMinutes: true, priceCents: true } },
+        },
+      });
+      return row ? mapAppointment(row) : null;
+    });
+  }
 }

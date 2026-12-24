@@ -18,7 +18,7 @@
 - [x] **S3** Catálogo global, disponibilidade, agendamento concorrente e Minhas consultas - BOOK-01..05, MINE-01
   Where: `prisma/seed.ts`, `src/domain/availability/`, `src/domain/appointments/`, `src/application/use-cases/appointments/`, `src/app/api/services/`, `src/app/api/availability/`, `src/app/api/appointments/`, `src/app/page.tsx`, `src/app/minhas-consultas/page.tsx`, `src/hooks/use-visibility-polling.ts`, `tests/`
   Agents: `backend-dados` (seed dos 4 serviços, cálculo `America/Sao_Paulo`, criação transacional + outbox, mapeamento `23P01` → `409`) + `frontend-ui` (wizard `/` em 4 etapas e `/minhas-consultas` com polling 5s)
-- [ ] **S4** Painel administrativo: filtros, transições com versão, remarcação e reenvio - ADM-01..05
+- [x] **S4** Painel administrativo: filtros, transições com versão, remarcação e reenvio - ADM-01..05
   Where: `src/application/use-cases/appointments/`, `src/app/api/appointments/[id]/`, `src/app/admin/page.tsx`, `src/components/admin/`, `tests/`
   Agents: `backend-dados` (atualizações condicionais por `version`, remarcação atômica, `POST /confirmation` restrito a visitante resetando `status` para `AGENDADO`) + `frontend-ui` (`/admin` com filtros, diálogo de confirmação, remarcação e indicação de clientes fictícios sem chat)
 - [ ] **S5** CRM enxuto com ficha fictícia e histórico em fonte única - CRM-01..02
