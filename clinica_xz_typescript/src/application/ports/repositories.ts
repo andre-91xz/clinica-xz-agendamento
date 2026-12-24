@@ -65,6 +65,20 @@ export interface AppointmentFilter {
   offset: number;
 }
 
+export interface ClientRecord extends SessionClientSummary {
+  demoSessionId: string;
+  createdAt: Date;
+}
+
+export interface ClientRepository {
+  listBySession(input: {
+    demoSessionId: string;
+    limit: number;
+    offset: number;
+  }): Promise<{ items: ClientRecord[]; total: number }>;
+  findById(demoSessionId: string, clientId: string): Promise<ClientRecord | null>;
+}
+
 export interface ServiceRepository {
   listActive(): Promise<ServiceRecord[]>;
   findActiveById(id: string): Promise<ServiceRecord | null>;

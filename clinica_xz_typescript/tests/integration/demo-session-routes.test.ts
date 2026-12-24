@@ -10,6 +10,7 @@ import { setContainerForTests, type AppContainer } from '@/server/container';
 import { RateLimitService } from '@/server/security/rate-limit-service';
 import {
   InMemoryAppointmentRepository,
+  InMemoryClientRepository,
   InMemoryDemoSessionRepository,
   InMemoryRateLimitRepository,
   InMemoryServiceRepository,
@@ -53,6 +54,7 @@ describe('Demo session route handlers', () => {
     const clock = { now: () => new Date('2026-12-24T15:00:00.000Z') };
     container = {
       sessionRepo: repo,
+      clientRepo: new InMemoryClientRepository(repo.clients),
       serviceRepo,
       appointmentRepo,
       rateLimitRepo,

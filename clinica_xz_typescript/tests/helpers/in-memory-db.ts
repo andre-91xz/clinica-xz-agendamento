@@ -3,6 +3,8 @@ import type {
   AppointmentFilter,
   AppointmentRecord,
   AppointmentRepository,
+  ClientRecord,
+  ClientRepository,
   DemoSessionRecord,
   DemoSessionRepository,
   DemoSessionWithVisitor,
@@ -17,6 +19,33 @@ import type { SessionClientSummary } from '@/domain/auth/authorization-context';
 
 export interface InMemoryClientRow extends SessionClientSummary {
   demoSessionId: string;
+}
+
+export class InMemoryClientRepository implements ClientRepository {
+  constructor(private readonly clients: Map<string, InMemoryClientRow>) {}
+
+  async listBySession(input: {
+    demoSessionId: string;
+    limit: number;
+    offset: number;
+  }): Promise<{ items: ClientRecord[]; total: number }> {
+    const matched = [...this.clients.values()]
+      .filter((c) => c.demoSessionId === input.demoSessionId)
+      .sort((a, b) => Number(b.isVisitor) - Number(a.isVisitor) || a.name.localeCompare(b.name));
+
+    return {
+      items: matched
+        .slice(input.offset, input.offset + input.limit)
+        .map((c) => ({ ...c, createdAt: new Date('2026-12-24T13:00:00.000Z') })),
+      total: matched.length,
+    };
+  }
+
+  async findById(demoSessionId: string, clientId: string): Promise<ClientRecord | null> {
+    const found = this.clients.get(clientId);
+    if (!found || found.demoSessionId !== demoSessionId) return null;
+    return { ...found, createdAt: new Date('2026-12-24T13:00:00.000Z') };
+  }
 }
 
 export class InMemoryServiceRepository implements ServiceRepository {

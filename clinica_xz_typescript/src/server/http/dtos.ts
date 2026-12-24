@@ -1,4 +1,18 @@
-import type { AppointmentRecord, ServiceRecord } from '@/application/ports/repositories';
+import type {
+  AppointmentRecord,
+  ClientRecord,
+  ServiceRecord,
+} from '@/application/ports/repositories';
+
+export function toClientDTO(client: ClientRecord) {
+  return {
+    id: client.id,
+    name: client.name,
+    phoneMasked: client.phoneMasked,
+    isVisitor: client.isVisitor,
+    createdAt: client.createdAt.toISOString(),
+  };
+}
 
 export function toServiceDTO(service: ServiceRecord) {
   return {

@@ -21,7 +21,7 @@
 - [x] **S4** Painel administrativo: filtros, transições com versão, remarcação e reenvio - ADM-01..05
   Where: `src/application/use-cases/appointments/`, `src/app/api/appointments/[id]/`, `src/app/admin/page.tsx`, `src/components/admin/`, `tests/`
   Agents: `backend-dados` (atualizações condicionais por `version`, remarcação atômica, `POST /confirmation` restrito a visitante resetando `status` para `AGENDADO`) + `frontend-ui` (`/admin` com filtros, diálogo de confirmação, remarcação e indicação de clientes fictícios sem chat)
-- [ ] **S5** CRM enxuto com ficha fictícia e histórico em fonte única - CRM-01..02
+- [x] **S5** CRM enxuto com ficha fictícia e histórico em fonte única - CRM-01..02
   Where: `src/application/use-cases/clients/`, `src/app/api/clients/`, `src/app/crm/page.tsx`, `src/app/crm/[id]/page.tsx`, `src/components/crm/`, `tests/`
   Agents: `backend-dados` (consultas isoladas por sessão e 404 para cross-session) + `frontend-ui` (lista `/crm` e ficha `/crm/[id]` refletindo `appointments.status`)
 - [ ] **S6** Worker independente, outbox publisher, RabbitMQ (retry/DLQ), consumidores idempotentes e limpeza periódica - MSG-01..06
