@@ -46,6 +46,10 @@ export interface TokenGenerator {
   hashToken(raw: string): string;
 }
 
+export interface RateLimitRepository {
+  increment(input: { keyHash: string; windowStart: Date; expiresAt: Date }): Promise<number>;
+}
+
 export interface Clock {
   now(): Date;
 }

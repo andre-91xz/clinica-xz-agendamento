@@ -1,16 +1,28 @@
-import type { Clock, DemoSessionRepository, JwtProvider, TokenGenerator } from '@/application/ports/repositories';
+import type {
+  Clock,
+  DemoSessionRepository,
+  JwtProvider,
+  RateLimitRepository,
+  TokenGenerator,
+} from '@/application/ports/repositories';
 import { JwtService } from '@/server/auth/jwt-service';
 import { OpaqueTokenService } from '@/server/auth/opaque-token-service';
 import { getPrismaClient } from '@/server/repositories/prisma/client';
 import { PrismaDemoSessionRepository } from '@/server/repositories/prisma/prisma-demo-session-repository';
+import { PrismaRateLimitRepository } from '@/server/repositories/prisma/prisma-rate-limit-repository';
+import { RateLimitService } from '@/server/security/rate-limit-service';
+import { resolveConfiguredProxyHops } from '@/server/security/trusted-ip';
 
 export interface AppContainer {
   sessionRepo: DemoSessionRepository;
+  rateLimitRepo: RateLimitRepository;
+  rateLimitService: RateLimitService;
   jwtProvider: JwtProvider;
   tokenGenerator: TokenGenerator;
   clock: Clock;
   appUrl: string;
   sessionTtlDays: number;
+  trustedProxyHops: number;
 }
 
 let testOverride: AppContainer | null = null;
@@ -34,12 +46,19 @@ export function getContainer(): AppContainer {
     throw new Error('JWT_SECRET environment variable must have at least 32 characters.');
   }
 
+  const prisma = getPrismaClient();
+  const clock: Clock = { now: () => new Date() };
+  const rateLimitRepo = new PrismaRateLimitRepository(prisma);
+
   return {
-    sessionRepo: new PrismaDemoSessionRepository(getPrismaClient()),
+    sessionRepo: new PrismaDemoSessionRepository(prisma),
+    rateLimitRepo,
+    rateLimitService: new RateLimitService(rateLimitRepo, clock),
     jwtProvider: new JwtService({ secret, issuer, audience }),
     tokenGenerator: new OpaqueTokenService(),
-    clock: { now: () => new Date() },
+    clock,
     appUrl,
     sessionTtlDays: Number.isFinite(sessionTtlDays) && sessionTtlDays > 0 ? sessionTtlDays : 7,
+    trustedProxyHops: resolveConfiguredProxyHops(),
   };
 }

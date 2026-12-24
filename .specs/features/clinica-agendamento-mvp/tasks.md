@@ -12,7 +12,7 @@
 - [x] **S1** Fundação Next.js/Prisma, sessão demo isolada e navegação base - AUTH-01..05, NAV-01..02, INFRA-02
   Where: `package.json`, `tsconfig.json`, `tsconfig.worker.json`, `prisma/schema.prisma`, `prisma/migrations/`, `src/shared/logger.ts`, `src/domain/auth/`, `src/domain/policies/`, `src/application/use-cases/session/`, `src/server/auth/`, `src/app/api/demo/`, `src/app/layout.tsx`, `src/app/globals.css`, `src/components/layout/`, `src/hooks/use-demo-session.tsx`, `tests/unit/`, `tests/integration/`, `tests/ui/`
   Agents: `backend-dados` (schema Prisma, migrações SQL raw com `btree_gist` e FKs compostas, policies Clean Architecture, auth/sessão e logger compartilhado) + `frontend-ui` (tokens `ui-ux-pro-max`, `DemoShell`, aviso persistente da demo, diálogo de reinício e `use-demo-session` com refresh single-flight)
-- [ ] **S2** Proteção CSRF/origem, validação de entrada, rate limiting no PostgreSQL e blindagem de segredos - SEC-01..04
+- [x] **S2** Proteção CSRF/origem, validação de entrada, rate limiting no PostgreSQL e blindagem de segredos - SEC-01..04
   Where: `src/server/security/`, `src/server/http/`, `src/app/api/demo/`, `tests/unit/`, `tests/integration/`
   Agents: `backend-dados` (5 pipelines distintos de validação, `extractTrustedClientIp` com `TRUSTED_PROXY_HOPS`, `JsonBodyGuard` 16 KB, rate limit fail-closed `503` e redação de logs)
 - [ ] **S3** Catálogo global, disponibilidade, agendamento concorrente e Minhas consultas - BOOK-01..05, MINE-01

@@ -9,10 +9,20 @@ import {
 import { tryResolveSessionIdFromRequest } from '@/server/auth/session-resolver';
 import { getContainer } from '@/server/container';
 import { mapErrorToResponse } from '@/server/http/error-mapper';
+import { assertCsrfAndOrigin } from '@/server/security/csrf-origin-guard';
+import { assertBodySizeWithinLimit } from '@/server/security/json-body-guard';
+import { RATE_LIMIT_RULES } from '@/server/security/rate-limit-service';
+import { extractTrustedClientIp } from '@/server/security/trusted-ip';
 
 export async function POST(request: Request) {
   try {
     const container = getContainer();
+    await assertBodySizeWithinLimit(request);
+    assertCsrfAndOrigin(request, container.appUrl);
+
+    const clientIp = extractTrustedClientIp(request, container.trustedProxyHops);
+    await container.rateLimitService.consume(RATE_LIMIT_RULES.SESSION_RESET, clientIp);
+
     const previousSessionId = await tryResolveSessionIdFromRequest(
       request,
       container.jwtProvider,

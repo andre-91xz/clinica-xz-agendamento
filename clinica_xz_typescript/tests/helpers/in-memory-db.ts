@@ -3,6 +3,7 @@ import type {
   DemoSessionRecord,
   DemoSessionRepository,
   DemoSessionWithVisitor,
+  RateLimitRepository,
 } from '@/application/ports/repositories';
 import { DEMO_SESSION_SEED_CLIENTS } from '@/domain/catalog/seed-services';
 import type { SessionClientSummary } from '@/domain/auth/authorization-context';
@@ -199,5 +200,28 @@ export class InMemoryDemoSessionRepository implements DemoSessionRepository {
       this.rateLimitCounters.delete(key);
     }
     return expiredKeys.length;
+  }
+}
+
+export class InMemoryRateLimitRepository implements RateLimitRepository {
+  counts = new Map<string, { count: number; expiresAt: Date }>();
+  failNext = false;
+
+  async increment(input: {
+    keyHash: string;
+    windowStart: Date;
+    expiresAt: Date;
+  }): Promise<number> {
+    if (this.failNext) {
+      throw new Error('Simulated rate limit DB outage');
+    }
+    const key = `${input.keyHash}:${input.windowStart.toISOString()}`;
+    const existing = this.counts.get(key);
+    if (!existing) {
+      this.counts.set(key, { count: 1, expiresAt: input.expiresAt });
+      return 1;
+    }
+    existing.count += 1;
+    return existing.count;
   }
 }

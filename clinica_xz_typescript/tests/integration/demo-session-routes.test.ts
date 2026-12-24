@@ -7,7 +7,13 @@ import { JwtService } from '@/server/auth/jwt-service';
 import { OpaqueTokenService } from '@/server/auth/opaque-token-service';
 import { resolveAuthorizationContext } from '@/server/auth/session-resolver';
 import { setContainerForTests, type AppContainer } from '@/server/container';
-import { InMemoryDemoSessionRepository } from '../helpers/in-memory-db';
+import { RateLimitService } from '@/server/security/rate-limit-service';
+import {
+  InMemoryDemoSessionRepository,
+  InMemoryRateLimitRepository,
+} from '../helpers/in-memory-db';
+
+const ORIGIN = 'https://demo.clinicalumiere.test';
 
 function extractSetCookies(response: Response): Map<string, string> {
   const raw = response.headers.getSetCookie?.() ?? [];
@@ -27,23 +33,34 @@ function cookiePair(setCookieLine: string | undefined): string {
   return setCookieLine.split(';')[0];
 }
 
+function cookieValue(setCookieLine: string | undefined): string {
+  const pair = cookiePair(setCookieLine);
+  const idx = pair.indexOf('=');
+  return idx > 0 ? pair.slice(idx + 1) : '';
+}
+
 describe('Demo session route handlers', () => {
   let container: AppContainer;
   let repo: InMemoryDemoSessionRepository;
 
   beforeEach(() => {
     repo = new InMemoryDemoSessionRepository();
+    const rateLimitRepo = new InMemoryRateLimitRepository();
+    const clock = { now: () => new Date('2026-12-24T15:00:00.000Z') };
     container = {
       sessionRepo: repo,
+      rateLimitRepo,
+      rateLimitService: new RateLimitService(rateLimitRepo, clock),
       jwtProvider: new JwtService({
         secret: 'integration-test-secret-with-32-chars-min',
         issuer: 'clinica-test',
         audience: 'clinica-web-test',
       }),
       tokenGenerator: new OpaqueTokenService(),
-      clock: { now: () => new Date('2026-12-24T15:00:00.000Z') },
-      appUrl: 'https://demo.clinicalumiere.test',
+      clock,
+      appUrl: ORIGIN,
       sessionTtlDays: 7,
+      trustedProxyHops: 0,
     };
     setContainerForTests(container);
   });
@@ -54,8 +71,9 @@ describe('Demo session route handlers', () => {
 
   it('AUTH-01 sets protected HttpOnly JWT, scoped refresh cookie and CSRF cookie on bootstrap', async () => {
     const res = await postSession(
-      new Request('https://demo.clinicalumiere.test/api/demo/session', {
+      new Request(`${ORIGIN}/api/demo/session`, {
         method: 'POST',
+        headers: { origin: ORIGIN },
       })
     );
 
@@ -78,9 +96,10 @@ describe('Demo session route handlers', () => {
     expect(csrfLine).not.toMatch(/HttpOnly/i);
 
     const repeat = await postSession(
-      new Request('https://demo.clinicalumiere.test/api/demo/session', {
+      new Request(`${ORIGIN}/api/demo/session`, {
         method: 'POST',
         headers: {
+          origin: ORIGIN,
           cookie: `${cookiePair(accessLine)}; ${cookiePair(csrfLine)}`,
         },
       })
@@ -92,26 +111,36 @@ describe('Demo session route handlers', () => {
 
   it('AUTH-02 rotates demo_refresh cookie and rejects replay with HTTP 401', async () => {
     const initial = await postSession(
-      new Request('https://demo.clinicalumiere.test/api/demo/session', {
+      new Request(`${ORIGIN}/api/demo/session`, {
         method: 'POST',
+        headers: { origin: ORIGIN },
       })
     );
     const initialCookies = extractSetCookies(initial);
     const oldRefreshPair = cookiePair(initialCookies.get('demo_refresh'));
     const csrfPair = cookiePair(initialCookies.get('demo_csrf'));
+    const csrfToken = cookieValue(initialCookies.get('demo_csrf'));
 
     const rotated = await postRefresh(
-      new Request('https://demo.clinicalumiere.test/api/demo/refresh', {
+      new Request(`${ORIGIN}/api/demo/refresh`, {
         method: 'POST',
-        headers: { cookie: `${oldRefreshPair}; ${csrfPair}` },
+        headers: {
+          origin: ORIGIN,
+          'x-csrf-token': csrfToken,
+          cookie: `${oldRefreshPair}; ${csrfPair}`,
+        },
       })
     );
     expect(rotated.status).toBe(200);
 
     const replay = await postRefresh(
-      new Request('https://demo.clinicalumiere.test/api/demo/refresh', {
+      new Request(`${ORIGIN}/api/demo/refresh`, {
         method: 'POST',
-        headers: { cookie: `${oldRefreshPair}; ${csrfPair}` },
+        headers: {
+          origin: ORIGIN,
+          'x-csrf-token': csrfToken,
+          cookie: `${oldRefreshPair}; ${csrfPair}`,
+        },
       })
     );
     expect(replay.status).toBe(401);
@@ -119,17 +148,20 @@ describe('Demo session route handlers', () => {
 
   it('AUTH-03 and AUTH-04 reject revoked JWT immediately after POST /api/demo/reset', async () => {
     const first = await postSession(
-      new Request('https://demo.clinicalumiere.test/api/demo/session', {
+      new Request(`${ORIGIN}/api/demo/session`, {
         method: 'POST',
+        headers: { origin: ORIGIN },
       })
     );
     const firstBody = await first.json();
     const firstCookies = extractSetCookies(first);
     const firstAccessPair = cookiePair(firstCookies.get('demo_access'));
     const firstRefreshPair = cookiePair(firstCookies.get('demo_refresh'));
+    const csrfPair = cookiePair(firstCookies.get('demo_csrf'));
+    const csrfToken = cookieValue(firstCookies.get('demo_csrf'));
 
     const ctxBefore = await resolveAuthorizationContext(
-      new Request('https://demo.clinicalumiere.test/api/appointments', {
+      new Request(`${ORIGIN}/api/appointments`, {
         headers: { cookie: firstAccessPair },
       }),
       {
@@ -141,9 +173,13 @@ describe('Demo session route handlers', () => {
     expect(ctxBefore.demoSessionId).toBe(firstBody.sessionId);
 
     const reset = await postReset(
-      new Request('https://demo.clinicalumiere.test/api/demo/reset', {
+      new Request(`${ORIGIN}/api/demo/reset`, {
         method: 'POST',
-        headers: { cookie: `${firstAccessPair}; ${firstRefreshPair}` },
+        headers: {
+          origin: ORIGIN,
+          'x-csrf-token': csrfToken,
+          cookie: `${firstAccessPair}; ${firstRefreshPair}; ${csrfPair}`,
+        },
       })
     );
     expect(reset.status).toBe(201);
@@ -152,7 +188,7 @@ describe('Demo session route handlers', () => {
 
     await expect(
       resolveAuthorizationContext(
-        new Request('https://demo.clinicalumiere.test/api/appointments', {
+        new Request(`${ORIGIN}/api/appointments`, {
           headers: { cookie: firstAccessPair },
         }),
         {

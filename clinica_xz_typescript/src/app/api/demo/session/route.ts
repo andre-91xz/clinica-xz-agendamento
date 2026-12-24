@@ -9,10 +9,17 @@ import {
 import { tryResolveSessionIdFromRequest } from '@/server/auth/session-resolver';
 import { getContainer } from '@/server/container';
 import { mapErrorToResponse } from '@/server/http/error-mapper';
+import { assertAllowedOrigin } from '@/server/security/csrf-origin-guard';
+import { assertBodySizeWithinLimit } from '@/server/security/json-body-guard';
+import { RATE_LIMIT_RULES } from '@/server/security/rate-limit-service';
+import { extractTrustedClientIp } from '@/server/security/trusted-ip';
 
 export async function POST(request: Request) {
   try {
     const container = getContainer();
+    await assertBodySizeWithinLimit(request);
+    assertAllowedOrigin(request, container.appUrl);
+
     const existingSessionId = await tryResolveSessionIdFromRequest(
       request,
       container.jwtProvider,
@@ -23,6 +30,16 @@ export async function POST(request: Request) {
       CSRF_COOKIE_NAME
     );
 
+    const now = container.clock.now();
+    const activeExisting = existingSessionId
+      ? await container.sessionRepo.findActiveById(existingSessionId, now)
+      : null;
+
+    if (!activeExisting) {
+      const clientIp = extractTrustedClientIp(request, container.trustedProxyHops);
+      await container.rateLimitService.consume(RATE_LIMIT_RULES.SESSION_CREATE, clientIp);
+    }
+
     const useCase = new InitDemoSessionUseCase(
       container.sessionRepo,
       container.jwtProvider,
@@ -32,7 +49,7 @@ export async function POST(request: Request) {
     );
 
     const result = await useCase.execute({
-      existingSessionId,
+      existingSessionId: activeExisting ? activeExisting.session.id : null,
       existingCsrfToken,
     });
 
