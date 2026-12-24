@@ -30,7 +30,7 @@
 - [x] **S7** Simulador de WhatsApp, respostas idempotentes e sincronização via polling - CHAT-01..05
   Where: `src/application/use-cases/chat/`, `src/app/api/chat/`, `src/app/whatsapp/page.tsx`, `src/components/chat/`, `tests/`
   Agents: `backend-dados` (`GET /api/chat` com `pendingReply`/`processingError`, `POST /api/chat/replies` retornando `202` sem alterar `appointments.status` e proteção única por versão) + `frontend-ui` (`/whatsapp` explicitamente simulado, `Processando`, timeout 30s, `aria-live` e `Retry-After`)
-- [ ] **S8** Containers multi-stage (`web`/`worker`), Compose/Dokploy, `.env.example`, `README.md` e revisão QA/Segurança - INFRA-01
+- [x] **S8** Containers multi-stage (`web`/`worker`), Compose/Dokploy, `.env.example`, `README.md` e revisão QA/Segurança - INFRA-01
   Where: `Dockerfile`, `docker-compose.yml`, `.env.example`, `README.md`, `tests/integration/`
   Agents: `worker-mensageria` (`Dockerfile`, `docker-compose.yml` com `TRUSTED_PROXY_HOPS` e sem portas públicas para DB/broker, `.env.example` e `README.md`) + `qa-seguranca` (auditoria independente de isolamento, CSRF, concorrência, mensageria e estados inválidos sem editar código de produção)
 
