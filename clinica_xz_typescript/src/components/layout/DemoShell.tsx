@@ -20,14 +20,14 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { useDemoSession } from '@/hooks/use-demo-session';
 
 const CLIENT_NAV_ITEMS = [
-  { href: '/minhas-consultas', label: 'Minhas consultas', Icon: CalendarDays },
-  { href: '/agendar', label: 'Agendar', Icon: CalendarPlus },
   { href: '/whatsapp', label: 'WhatsApp cliente', Icon: MessageSquare },
+  { href: '/agendar', label: 'Agendar', Icon: CalendarPlus },
+  { href: '/minhas-consultas', label: 'Minhas consultas', Icon: CalendarDays },
 ] as const;
 
 const ADMIN_NAV_ITEMS = [
-  { href: '/admin', label: 'Consultas (Admin)', Icon: ClipboardList },
   { href: '/crm', label: 'CRM', Icon: Users },
+  { href: '/admin', label: 'Consultas (Admin)', Icon: ClipboardList },
 ] as const;
 
 export const DEMO_NOTICE_TEXT =
@@ -43,7 +43,7 @@ export function DemoShell({ children }: { children: ReactNode }) {
   const isAdminMode = pathname === '/admin' || pathname.startsWith('/admin/') || pathname === '/crm' || pathname.startsWith('/crm/');
   const modeLabel = isAdminMode ? 'Modo Admin' : 'Modo Cliente';
   const navItems = isAdminMode ? ADMIN_NAV_ITEMS : CLIENT_NAV_ITEMS;
-  const switchHref = isAdminMode ? '/minhas-consultas' : '/admin';
+  const switchHref = isAdminMode ? '/whatsapp' : '/crm';
   const switchLabel = isAdminMode ? 'Trocar para Cliente' : 'Trocar para Admin';
 
   const isRouteActive = (href: string) =>
@@ -65,10 +65,10 @@ export function DemoShell({ children }: { children: ReactNode }) {
     >
       <span className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-[var(--accent-soft)] text-[var(--accent)]">
         <span className="font-serif text-base font-bold" aria-hidden="true">
-          L
+          XZ
         </span>
       </span>
-      <span className="font-serif tracking-tight">Clínica Lumière</span>
+      <span className="font-serif tracking-tight">Clínica XZ</span>
     </Link>
   );
 
@@ -255,7 +255,7 @@ export function DemoShell({ children }: { children: ReactNode }) {
                 onClick={() => setMenuOpen(false)}
                 className="truncate font-serif text-base font-semibold tracking-tight text-[var(--ink)]"
               >
-                Clínica Lumière
+                Clínica XZ
               </Link>
             </div>
             <span
@@ -366,7 +366,14 @@ export function DemoShell({ children }: { children: ReactNode }) {
           </div>
         ) : null}
 
-        <main id="main-content" className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+        <main
+          id="main-content"
+          className={
+            pathname === '/whatsapp' || pathname === '/crm' || pathname.startsWith('/crm/')
+              ? 'w-full min-w-0 flex-1'
+              : 'mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8'
+          }
+        >
           {children}
         </main>
       </div>

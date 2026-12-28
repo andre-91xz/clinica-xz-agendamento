@@ -1,4 +1,4 @@
-# Clínica Lumière Estética — Demo de Agendamento
+# Clínica XZ Estética — Demo de Agendamento
 
 Demonstração navegável de portfólio para clínica de estética com jornada de agendamento, acompanhamento de consultas, painel administrativo demonstrativo, CRM enxuto em fonte única e **simulador interativo de WhatsApp** (sem envio de mensagens reais).
 
@@ -28,6 +28,7 @@ Requer **Node.js 22–24** e **pnpm 12.30.1**.
 pnpm install --frozen-lockfile
 
 # 2. Copiar exemplo de variáveis e preencher valores locais
+# (fora do Compose, troque os hosts "postgres" e "rabbitmq" por localhost)
 cp .env.example .env
 
 # 3. Validar/gerar Prisma e aplicar migrações + seed (quando PostgreSQL estiver ativo)
@@ -37,8 +38,10 @@ pnpm exec prisma migrate deploy
 pnpm exec tsx prisma/seed.ts
 
 # 4. Rodar web e worker em terminais separados
+# Web em http://localhost:3002 (APP_URL no .env deve ser essa mesma origem)
 pnpm dev
-pnpm worker:build && node dist/worker/worker/index.js
+# Worker (outro terminal)
+pnpm worker:build && node --env-file=.env dist/worker/worker/index.js
 ```
 
 ## Verificações e testes
@@ -66,4 +69,4 @@ pnpm audit         # Auditoria de vulnerabilidades
 
 - Não há integração real com WhatsApp Business, envio de e-mail/SMS, pagamentos, prontuário ou múltiplos profissionais/salas.
 - Painel **Admin** e **CRM** são visões demonstrativas abertas da própria sessão demo (não substituem autenticação administrativa de produção).
-- **Nota do ambiente de construção:** o host local utilizado na construção não possui `docker`, PostgreSQL ou RabbitMQ ativos; os arquivos `Dockerfile` e `docker-compose.yml` foram validados estruturalmente e prontos para execução em host com Docker/Dokploy.
+- As imagens do `Dockerfile` e o `docker-compose.yml` ainda não tiveram o build testado.

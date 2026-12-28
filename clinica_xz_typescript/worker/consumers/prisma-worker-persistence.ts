@@ -85,7 +85,7 @@ export class PrismaWorkerPersistence implements WorkerPersistence {
             appointmentVersion: event.appointmentVersion,
             direction: 'CLINIC',
             kind: 'CONFIRMATION_REQUEST',
-            body: `Olá, ${firstName}! Sua ${appt.service.name} está marcada para ${dateLabel} às ${timeLabel}. Confirma sua presença?`,
+            body: `Olá, ${firstName}! Seu horário de ${appt.service.name} está marcado para ${dateLabel} às ${timeLabel}. Confirma sua presença?`,
             createdAt: now,
           },
         });

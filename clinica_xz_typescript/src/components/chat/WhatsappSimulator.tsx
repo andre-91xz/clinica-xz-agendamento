@@ -6,15 +6,19 @@ import {
   AlertCircle,
   ArrowLeft,
   CheckCheck,
+  CalendarDays,
   FlaskConical,
+  Info,
   Loader2,
   MessageSquare,
   RefreshCw,
+  Search,
+  X,
 } from 'lucide-react';
 import { StatusBadge, type UiAppointmentStatus } from '@/components/ui/StatusBadge';
 import { useDemoSession } from '@/hooks/use-demo-session';
 import { useVisibilityPolling } from '@/hooks/use-visibility-polling';
-import { formatDateTimeBr, formatTimeBr } from '@/lib/format';
+import { formatCurrencyBrl, formatDateBr, formatDateTimeBr, formatTimeBr } from '@/lib/format';
 
 interface ConversationSummary {
   id: string;
@@ -22,6 +26,8 @@ interface ConversationSummary {
   startsAt: string;
   status: UiAppointmentStatus;
   version: number;
+  serviceDurationMinutes: number;
+  servicePriceCents: number;
 }
 
 interface ChatMessageItem {
@@ -45,6 +51,24 @@ interface ChatThreadResponse {
 
 const PENDING_TIMEOUT_MS = 30_000;
 
+type Filter = 'todos' | 'pendentes' | 'confirmados' | 'encerrados';
+
+const FILTERS: Array<{ id: Filter; label: string }> = [
+  { id: 'todos', label: 'Todos' },
+  { id: 'pendentes', label: 'Pendentes' },
+  { id: 'confirmados', label: 'Confirmados' },
+  { id: 'encerrados', label: 'Encerrados' },
+];
+
+function matchesFilter(status: UiAppointmentStatus, filter: Filter): boolean {
+  if (filter === 'todos') return true;
+  if (filter === 'confirmados') return status === 'CONFIRMADO';
+  if (filter === 'pendentes') {
+    return status === 'AGENDADO' || status === 'AGUARDANDO_CONFIRMACAO';
+  }
+  return status === 'CONCLUIDO' || status === 'CANCELADO';
+}
+
 function generateIdempotencyKey(appointmentId: string, version: number): string {
   const random =
     typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
@@ -54,7 +78,10 @@ function generateIdempotencyKey(appointmentId: string, version: number): string 
 }
 
 function getServiceInitials(serviceName: string): string {
-  const words = serviceName.trim().split(/\s+/).filter(Boolean);
+  const words = serviceName
+    .trim()
+    .split(/\s+/)
+    .filter((word) => word && !/^(de|da|do)$/i.test(word));
   if (words.length === 0) return 'CL';
   if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
   return `${words[0][0]}${words[1][0]}`.toUpperCase();
@@ -82,6 +109,9 @@ export function WhatsappSimulator({ initialAppointmentId }: { initialAppointment
   const [timedOut, setTimedOut] = useState(false);
 
   const scrollRef = useRef<HTMLDivElement | null>(null);
+  const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState<Filter>('todos');
+  const [showDetails, setShowDetails] = useState(false);
 
   const loadConversations = useCallback(
     async (silent = false): Promise<number | void> => {
@@ -199,6 +229,13 @@ export function WhatsappSimulator({ initialAppointmentId }: { initialAppointment
     return () => clearTimeout(timer);
   }, [pendingSinceMs]);
 
+  // Scroll only on a new message or conversation, so polling keeps the reading position.
+  const messageCount = thread?.messages.length ?? 0;
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [thread?.appointmentId, messageCount]);
+
   async function handleReply(reply: 'CONFIRMAR' | 'CANCELAR') {
     if (!thread || submitting || thread.pendingReply) return;
     setSubmitting(true);
@@ -251,183 +288,195 @@ export function WhatsappSimulator({ initialAppointmentId }: { initialAppointment
     !thread.pendingReply &&
     !submitting;
 
-  return (
-    <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-sm sm:p-8">
-      <div className="border-b border-[var(--border)] pb-5">
-        <div className="inline-flex items-center gap-2 rounded-full bg-[var(--accent-soft)] px-3 py-1 text-xs font-semibold text-[var(--accent)]">
-          <FlaskConical className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-          <span>Simulação local — nenhuma mensagem real é enviada</span>
-        </div>
-        <h1 className="mt-3 text-3xl font-semibold text-[var(--ink)]">WhatsApp simulado</h1>
-        <p className="mt-1 text-sm text-[var(--ink-muted)] sm:text-base">
-          Simulador visual das confirmações do cliente persistidas no PostgreSQL e processadas pelo worker via RabbitMQ.
+  const visibleConversations = conversations.filter(
+    (conv) =>
+      matchesFilter(conv.status, filter) &&
+      conv.serviceName.toLowerCase().includes(query.trim().toLowerCase())
+  );
+
+  const stateBox = 'm-6 rounded-2xl p-6 text-sm';
+  const retryButton =
+    'mt-3 inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl bg-[var(--accent)] px-4 py-2 font-semibold text-white';
+
+  if (!sessionLoading && !session) {
+    return (
+      <div role="alert" className={`${stateBox} bg-[var(--status-danger-bg)] text-[var(--status-danger-fg)]`}>
+        <p className="font-semibold">
+          {sessionError ?? 'Não foi possível iniciar a sessão de demonstração.'}
         </p>
+        <button type="button" onClick={() => void reloadSession()} className={retryButton}>
+          <RefreshCw className="h-4 w-4" aria-hidden="true" />
+          Tentar novamente
+        </button>
       </div>
+    );
+  }
 
-      {!sessionLoading && !session ? (
-        <div
-          role="alert"
-          className="mt-6 rounded-2xl border border-[#FCA5A5] bg-[var(--status-danger-bg)] p-6 text-sm text-[var(--status-danger-fg)]"
-        >
-          <p className="font-semibold">
-            {sessionError ?? 'Não foi possível iniciar a sessão de demonstração.'}
+  if (listLoading) {
+    return (
+      <div aria-busy="true" className="h-[70dvh] animate-pulse bg-[var(--muted)] lg:h-dvh" />
+    );
+  }
+
+  if (listError) {
+    return (
+      <div className={`${stateBox} bg-[var(--muted)]`}>
+        <p className="text-[var(--status-danger-fg)]">{listError}</p>
+        <button type="button" onClick={() => void loadConversations(false)} className={retryButton}>
+          <RefreshCw className="h-4 w-4" aria-hidden="true" />
+          Tentar novamente
+        </button>
+      </div>
+    );
+  }
+
+  if (conversations.length === 0) {
+    return (
+      <div className={`${stateBox} border border-dashed border-[var(--border)] bg-[var(--muted)] text-center`}>
+        <p className="text-[var(--ink-muted)]">
+          Nenhuma conversa simulada encontrada. Agende um horário para iniciar o ciclo.
+        </p>
+        <Link href="/agendar" className={retryButton}>
+          Agendar consulta
+        </Link>
+      </div>
+    );
+  }
+
+  return (
+    <div className="h-[calc(100dvh-10rem)] min-h-[520px] bg-[var(--surface)] lg:grid lg:h-dvh lg:grid-cols-[320px_minmax(0,1fr)] xl:grid-cols-[330px_minmax(0,1fr)_320px]">
+      <h1 className="sr-only">WhatsApp simulado</h1>
+
+      <aside
+        aria-label="Conversas por agendamento"
+        className={`${mobileShowThread ? 'hidden lg:flex' : 'flex'} h-full min-h-0 flex-col border-r border-[var(--border)]`}
+      >
+        <div className="space-y-3 border-b border-[var(--border)] p-3">
+          <p className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent-soft)] px-3 py-1 text-xs font-semibold text-[var(--accent)]">
+            <FlaskConical className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            Simulação local — nenhuma mensagem real é enviada
           </p>
-          <button
-            type="button"
-            onClick={() => void reloadSession()}
-            className="mt-3 inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl bg-[var(--accent)] px-4 py-2 font-semibold text-white"
-          >
-            <RefreshCw className="h-4 w-4" aria-hidden="true" />
-            Tentar novamente
-          </button>
-        </div>
-      ) : listLoading ? (
-        <div className="mt-6 h-80 animate-pulse rounded-2xl bg-[var(--muted)]" aria-busy="true" />
-      ) : listError ? (
-        <div className="mt-6 rounded-2xl border border-[var(--border)] bg-[var(--muted)] p-6 text-sm">
-          <p className="text-[var(--status-danger-fg)]">{listError}</p>
-          <button
-            type="button"
-            onClick={() => void loadConversations(false)}
-            className="mt-3 inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl bg-[var(--accent)] px-4 py-2 font-semibold text-white"
-          >
-            <RefreshCw className="h-4 w-4" aria-hidden="true" />
-            Tentar novamente
-          </button>
-        </div>
-      ) : conversations.length === 0 ? (
-        <div className="mt-6 rounded-2xl border border-dashed border-[var(--border)] bg-[var(--muted)] p-8 text-center">
-          <p className="text-sm text-[var(--ink-muted)]">
-            Nenhuma conversa simulada encontrada. Agende um horário para iniciar o ciclo.
-          </p>
-          <Link
-            href="/agendar"
-            className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--accent)] px-5 py-2 text-sm font-semibold text-white hover:bg-[var(--accent-hover)]"
-          >
-            Agendar consulta
-          </Link>
-        </div>
-      ) : (
-        <div className="mt-6 overflow-hidden rounded-2xl border border-[var(--wa-border)] bg-[var(--surface)] shadow-sm lg:grid lg:min-h-[540px] lg:grid-cols-[310px_1fr]">
-          {/* Conversations list panel */}
-          <aside
-            aria-label="Conversas por agendamento"
-            className={
-              mobileShowThread
-                ? 'hidden border-r border-[var(--wa-border)] bg-[var(--surface)] lg:flex lg:flex-col'
-                : 'flex flex-col border-[var(--wa-border)] bg-[var(--surface)] lg:border-r'
-            }
-          >
-            <div className="flex items-center justify-between border-b border-[var(--wa-border)] bg-[var(--wa-panel-bg)] px-4 py-3">
-              <div className="flex items-center gap-2.5">
-                <span className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-[var(--wa-header-bg)] text-xs font-bold text-[var(--wa-header-fg)]">
-                  CL
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--ink-muted)]" aria-hidden="true" />
+            <input
+              type="search"
+              aria-label="Buscar conversa pelo serviço"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Buscar conversa"
+              className="min-h-11 w-full rounded-full border border-[var(--border)] bg-[var(--bg)] pl-10 pr-4 text-base"
+            />
+          </div>
+          <div role="group" aria-label="Filtrar por situação" className="grid grid-cols-4 gap-1">
+            {FILTERS.map(({ id, label }) => (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={filter === id}
+                onClick={() => setFilter(id)}
+                className={`flex min-h-12 cursor-pointer flex-col items-center justify-center rounded-xl text-[11px] font-semibold transition-colors ${
+                  filter === id
+                    ? 'bg-[var(--accent-soft)] text-[var(--accent)]'
+                    : 'text-[var(--ink-muted)] hover:bg-[var(--muted)]'
+                }`}
+              >
+                <span className="text-base tabular-nums">
+                  {conversations.filter((c) => matchesFilter(c.status, id)).length}
                 </span>
-                <div>
-                  <p className="text-sm font-semibold text-[var(--wa-bubble-in-fg)]">Conversas</p>
-                  <p className="text-[11px] text-[var(--wa-meta-fg)]">Ambiente simulado</p>
-                </div>
-              </div>
-              <span className="rounded-full bg-[var(--surface)] px-2.5 py-0.5 text-xs font-semibold tabular-nums text-[var(--wa-meta-fg)]">
-                {conversations.length}
-              </span>
-            </div>
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
 
-            <div className="divide-y divide-[var(--wa-border)]/70 overflow-y-auto">
-              {conversations.map((conv) => {
-                const active = conv.id === selectedId;
-                return (
-                  <button
-                    key={conv.id}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => {
-                      setSelectedId(conv.id);
-                      setMobileShowThread(true);
-                    }}
-                    className={
-                      active
-                        ? 'flex w-full cursor-pointer items-start gap-3 border-l-4 border-l-[var(--wa-header-bg)] bg-[var(--wa-list-active)] px-3.5 py-3.5 text-left transition-colors'
-                        : 'flex w-full cursor-pointer items-start gap-3 border-l-4 border-l-transparent bg-[var(--surface)] px-3.5 py-3.5 text-left transition-colors hover:bg-[var(--wa-panel-bg)]'
-                    }
+        <ul className="min-h-0 flex-1 overflow-y-auto">
+          {visibleConversations.length === 0 ? (
+            <li className="p-6 text-center text-sm text-[var(--ink-muted)]">Nenhuma conversa neste filtro.</li>
+          ) : null}
+          {visibleConversations.map((conv) => {
+            const active = conv.id === selectedId;
+            return (
+              <li key={conv.id} className="border-b border-[var(--border)]">
+                <button
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => {
+                    setSelectedId(conv.id);
+                    setMobileShowThread(true);
+                    setShowDetails(false);
+                  }}
+                  className={`flex w-full cursor-pointer gap-3 px-3 py-3 text-left transition-colors ${
+                    active ? 'bg-[var(--accent-soft)]' : 'hover:bg-[var(--bg)]'
+                  }`}
+                >
+                  <span
+                    aria-hidden="true"
+                    className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-sm font-semibold text-white"
                   >
-                    <span
-                      aria-hidden="true"
-                      className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--wa-header-bg)]/12 text-xs font-bold text-[var(--wa-header-bg)]"
-                    >
-                      {getServiceInitials(conv.serviceName)}
+                    {getServiceInitials(conv.serviceName)}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-semibold">{conv.serviceName}</span>
+                    <span className="mt-0.5 block truncate text-xs tabular-nums text-[var(--ink-muted)]">
+                      {formatDateTimeBr(conv.startsAt)}
                     </span>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="truncate text-sm font-semibold text-[var(--wa-bubble-in-fg)]">
-                          {conv.serviceName}
-                        </span>
-                      </div>
-                      <p className="mt-0.5 text-xs text-[var(--wa-meta-fg)]">
-                        {formatDateTimeBr(conv.startsAt)}
-                      </p>
-                      <div className="mt-2">
-                        <StatusBadge status={conv.status} />
-                      </div>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          </aside>
+                    <span className="mt-1.5 block">
+                      <StatusBadge status={conv.status} />
+                    </span>
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </aside>
 
-          {/* Active WhatsApp-styled thread */}
-          <div
-            className={
-              mobileShowThread
-                ? 'flex min-h-[480px] flex-col bg-[var(--wa-canvas-bg)]'
-                : 'hidden min-h-[480px] flex-col bg-[var(--wa-canvas-bg)] lg:flex'
-            }
-          >
-            {threadLoading && !thread ? (
-              <div className="flex flex-1 items-center justify-center p-6 text-sm text-[var(--wa-meta-fg)]">
-                Carregando conversa simulada...
+      <section
+        aria-label="Conversa"
+        className={`${mobileShowThread ? 'flex' : 'hidden lg:flex'} ${showDetails ? '!hidden xl:!flex' : ''} h-full min-h-0 flex-col bg-[var(--wa-canvas-bg)]`}
+      >
+        {threadLoading && !thread ? (
+          <div className="flex flex-1 items-center justify-center p-6 text-sm text-[var(--wa-meta-fg)]">
+            Carregando conversa simulada...
+          </div>
+        ) : thread ? (
+          <>
+            <header className="flex items-center gap-3 border-b border-[var(--border)] bg-[var(--surface)] px-3 py-2.5">
+              <button
+                type="button"
+                onClick={() => setMobileShowThread(false)}
+                aria-label="Voltar para lista de conversas"
+                className="inline-flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center rounded-full hover:bg-[var(--muted)] lg:hidden"
+              >
+                <ArrowLeft className="h-5 w-5" aria-hidden="true" />
+              </button>
+              <span
+                aria-hidden="true"
+                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-sm font-semibold text-white"
+              >
+                XZ
+              </span>
+              <div className="min-w-0 flex-1">
+                <h2 className="truncate text-base font-semibold">Clínica XZ</h2>
+                <p className="truncate text-xs text-[var(--ink-muted)]">
+                  {selectedConversation?.serviceName ?? 'Conversa simulada'}
+                </p>
               </div>
-            ) : thread ? (
-              <>
-                {/* Classic WhatsApp dark teal header */}
-                <div className="flex flex-wrap items-center justify-between gap-3 bg-[var(--wa-header-bg)] px-3 py-3 text-[var(--wa-header-fg)] sm:px-4">
-                  <div className="flex min-w-0 items-center gap-2.5">
-                    <button
-                      type="button"
-                      onClick={() => setMobileShowThread(false)}
-                      aria-label="Voltar para lista de conversas"
-                      className="inline-flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center rounded-full hover:bg-white/10 lg:hidden"
-                    >
-                      <ArrowLeft className="h-5 w-5" aria-hidden="true" />
-                    </button>
-                    <span
-                      aria-hidden="true"
-                      className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/20 font-serif text-sm font-bold text-white"
-                    >
-                      L
-                    </span>
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold leading-tight text-[var(--wa-header-fg)]">
-                        Clínica Lumière (Simulação)
-                      </p>
-                      <p className="truncate text-xs text-[var(--wa-header-muted)]">
-                        {selectedConversation
-                          ? `${selectedConversation.serviceName} • v${thread.appointmentVersion}`
-                          : `Conversa simulada (v${thread.appointmentVersion})`}
-                      </p>
-                    </div>
-                  </div>
-                  <div className="shrink-0">
-                    <StatusBadge status={thread.appointmentStatus} />
-                  </div>
-                </div>
+              <button
+                type="button"
+                onClick={() => setShowDetails(true)}
+                className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-[var(--border)] px-3 text-sm font-semibold hover:bg-[var(--muted)] xl:hidden"
+              >
+                <Info className="h-4 w-4" aria-hidden="true" />
+                Detalhes
+              </button>
+            </header>
 
                 {/* Chat canvas with subtle dot texture */}
                 <div
                   ref={scrollRef}
                   aria-live="polite"
-                  className="flex-1 space-y-3 overflow-y-auto bg-[var(--wa-canvas-bg)] p-4 sm:p-5"
+                  className="min-h-0 flex-1 space-y-3 overflow-y-auto bg-[var(--wa-canvas-bg)] p-4 sm:px-6"
                   style={{
                     backgroundImage:
                       'radial-gradient(rgba(7, 94, 84, 0.08) 1px, transparent 1px)',
@@ -462,7 +511,7 @@ export function WhatsappSimulator({ initialAppointmentId }: { initialAppointment
                             }
                           >
                             <p className="text-[11px] font-semibold text-[var(--wa-header-bg)]">
-                              {isClient ? 'Cliente (simulação)' : 'Clínica Lumière (simulação)'}
+                              {isClient ? 'Cliente (simulação)' : 'Clínica XZ (simulação)'}
                             </p>
                             <p className="mt-0.5 leading-relaxed">{msg.body}</p>
                             <div className="mt-1 flex items-center justify-end gap-1 text-[11px] tabular-nums text-[var(--wa-meta-fg)]">
@@ -557,11 +606,60 @@ export function WhatsappSimulator({ initialAppointmentId }: { initialAppointment
                     </p>
                   )}
                 </div>
-              </>
-            ) : null}
+          </>
+        ) : null}
+      </section>
+
+      {selectedConversation ? (
+        <aside
+          aria-label="Detalhes da consulta"
+          className={`${showDetails ? 'block' : 'hidden'} h-full min-h-0 overflow-y-auto border-l border-[var(--border)] xl:block`}
+        >
+          <button
+            type="button"
+            onClick={() => setShowDetails(false)}
+            className="m-3 inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-[var(--border)] px-3 text-sm font-semibold xl:hidden"
+          >
+            <X className="h-4 w-4" aria-hidden="true" />
+            Fechar detalhes
+          </button>
+
+          <div className="flex flex-col items-center gap-2 border-b border-[var(--border)] p-5 text-center">
+            <span
+              aria-hidden="true"
+              className="inline-flex h-20 w-20 items-center justify-center rounded-full bg-[var(--accent)] text-2xl font-semibold text-white"
+            >
+              {getServiceInitials(selectedConversation.serviceName)}
+            </span>
+            <h2 className="text-lg font-semibold">{selectedConversation.serviceName}</h2>
+            <StatusBadge status={selectedConversation.status} />
           </div>
-        </div>
-      )}
-    </section>
+
+          <dl className="divide-y divide-[var(--border)] border-b border-[var(--border)] px-4 text-sm">
+            {[
+              ['Data', formatDateBr(selectedConversation.startsAt)],
+              ['Horário', formatTimeBr(selectedConversation.startsAt)],
+              ['Duração', `${selectedConversation.serviceDurationMinutes} min`],
+              ['Valor ilustrativo', formatCurrencyBrl(selectedConversation.servicePriceCents)],
+            ].map(([label, value]) => (
+              <div key={label} className="flex justify-between gap-3 py-3">
+                <dt className="text-[var(--ink-muted)]">{label}</dt>
+                <dd className="font-semibold tabular-nums">{value}</dd>
+              </div>
+            ))}
+          </dl>
+
+          <div className="p-3">
+            <Link
+              href="/minhas-consultas"
+              className="flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[var(--border)] text-sm font-semibold hover:bg-[var(--muted)]"
+            >
+              <CalendarDays className="h-4 w-4 text-[var(--accent)]" aria-hidden="true" />
+              Minhas consultas
+            </Link>
+          </div>
+        </aside>
+      ) : null}
+    </div>
   );
 }

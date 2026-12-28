@@ -4,7 +4,7 @@
 
 ## Problem Statement
 
-A demo `clinica_agendamento` (*Clínica Lumière Estética*) precisa demonstrar em portfólio o ciclo completo de agendamento de estética: reserva pelo cliente, acompanhamento, painel administrativo, CRM enxuto e confirmação simulada via WhatsApp. Visitantes diferentes devem navegar em paralelo sem ver ou conflitar com os dados uns dos outros, e nenhuma mensagem real deve sair do servidor.
+A demo `clinica_agendamento` (*Clínica XZ Estética*) precisa demonstrar em portfólio o ciclo completo de agendamento de estética: reserva pelo cliente, acompanhamento, painel administrativo, CRM enxuto e confirmação simulada via WhatsApp. Visitantes diferentes devem navegar em paralelo sem ver ou conflitar com os dados uns dos outros, e nenhuma mensagem real deve sair do servidor.
 
 ## Goals
 
@@ -95,7 +95,7 @@ None - nenhuma API de terceiros é chamada; PostgreSQL e RabbitMQ são serviços
 
 **Acceptance Criteria**:
 
-1. **BOOK-01** WHEN `GET /api/services` é chamado THEN the system SHALL retornar os 4 serviços fictícios globais populados via seed idempotente da *Clínica Lumière Estética*: Limpeza de Pele Profunda (60 min, 18000 centavos), Drenagem Linfática Facial (60 min, 16000 centavos), Toxina Botulínica (30 min, 85000 centavos) e Peeling Químico Suave (30 min, 22000 centavos).
+1. **BOOK-01** WHEN `GET /api/services` é chamado THEN the system SHALL retornar os 4 serviços fictícios globais populados via seed idempotente da *Clínica XZ Estética*: Limpeza de Pele Profunda (60 min, 18000 centavos), Drenagem Linfática Facial (60 min, 16000 centavos), Toxina Botulínica (30 min, 85000 centavos) e Peeling Químico Suave (30 min, 22000 centavos).
 2. **BOOK-02** WHEN `GET /api/availability?serviceId=...&date=...` é chamado THEN the system SHALL calcular slots de 30 minutos de segunda a sexta entre 09:00 e 18:00 em `America/Sao_Paulo` nos próximos 30 dias corridos, excluindo horários passados, slots com término após 18:00 e agendamentos não cancelados da própria sessão, mantendo o mesmo horário livre em sessões distintas.
 3. **BOOK-03** WHEN `POST /api/appointments` recebe serviço e horário válidos THEN the system SHALL gravar em uma única transação o agendamento com `status = AGENDADO`, `version = 1` e timestamps UTC (`timestamptz`) junto com o evento `appointment.created` em `outbox_events`, revertendo tudo se qualquer etapa falhar.
 4. **BOOK-04** IF duas requisições concorrentes tentarem reservar intervalos `[starts_at, ends_at)` sobrepostos para a mesma sessão com status diferente de `CANCELADO` THEN the system SHALL bloquear a sobreposição pela constraint de exclusão `btree_gist` no PostgreSQL e retornar HTTP 409 com mensagem clara pedindo outro horário.

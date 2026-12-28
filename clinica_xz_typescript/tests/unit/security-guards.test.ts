@@ -16,7 +16,7 @@ import { extractTrustedClientIp } from '@/server/security/trusted-ip';
 import { formatLogEntry } from '@/shared/logger';
 import { InMemoryRateLimitRepository } from '../helpers/in-memory-db';
 
-const APP_URL = 'https://demo.clinicalumiere.test';
+const APP_URL = 'https://demo.clinicaxz.test';
 
 describe('Security guards & log redaction', () => {
   it('SEC-01 enforces strict origin on bootstrap and origin plus X-CSRF-Token on subsequent mutations', () => {

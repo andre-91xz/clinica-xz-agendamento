@@ -8,7 +8,7 @@
 
 ## Feature Boundary
 
-MVP completo da demo de portfólio `clinica_agendamento` (clínica fictícia *Clínica Lumière Estética*): sessão demo isolada por navegador com JWT em cookie protegido e refresh token rotativo, agendamento pelo cliente, consultas do visitante, painel administrativo demonstrativo, CRM enxuto com status único, mensageria assíncrona via outbox transacional e RabbitMQ com worker independente, e simulador explícito de WhatsApp sincronizado por polling.
+MVP completo da demo de portfólio `clinica_agendamento` (clínica fictícia *Clínica XZ Estética*): sessão demo isolada por navegador com JWT em cookie protegido e refresh token rotativo, agendamento pelo cliente, consultas do visitante, painel administrativo demonstrativo, CRM enxuto com status único, mensageria assíncrona via outbox transacional e RabbitMQ com worker independente, e simulador explícito de WhatsApp sincronizado por polling.
 
 ---
 
@@ -24,7 +24,7 @@ MVP completo da demo de portfólio `clinica_agendamento` (clínica fictícia *Cl
 
 ### Identidade, catálogo seed, disponibilidade e cancelamento
 
-- Nome fictício da clínica: *Clínica Lumière Estética*.
+- Nome fictício da clínica: *Clínica XZ Estética*.
 - Catálogo global seed (idempotente, somente leitura):
   - Limpeza de Pele Profunda — 60 min — R\$ 180,00
   - Drenagem Linfática Facial — 60 min — R\$ 160,00

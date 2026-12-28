@@ -16,7 +16,7 @@ import {
   InMemoryServiceRepository,
 } from '../helpers/in-memory-db';
 
-const ORIGIN = 'https://demo.clinicalumiere.test';
+const ORIGIN = 'https://demo.clinicaxz.test';
 
 async function bootstrapSession() {
   const res = await postSession(

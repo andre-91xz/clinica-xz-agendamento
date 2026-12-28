@@ -59,7 +59,7 @@ describe('DemoShell contextual sidebar, entry screen and demo notice', () => {
     expect(activeLink).toHaveAttribute('aria-current', 'page');
 
     const switchLink = screen.getByRole('link', { name: 'Trocar para Admin' });
-    expect(switchLink).toHaveAttribute('href', '/admin');
+    expect(switchLink).toHaveAttribute('href', '/crm');
 
     const menuButton = screen.getByRole('button', { name: 'Abrir menu de navegação' });
     expect(menuButton).toHaveAttribute('aria-expanded', 'false');
@@ -88,7 +88,7 @@ describe('DemoShell contextual sidebar, entry screen and demo notice', () => {
     expect(screen.getByRole('link', { name: 'CRM' })).toHaveAttribute('aria-current', 'page');
     expect(screen.getByRole('link', { name: 'Trocar para Cliente' })).toHaveAttribute(
       'href',
-      '/minhas-consultas'
+      '/whatsapp'
     );
   });
 
@@ -108,11 +108,11 @@ describe('DemoShell contextual sidebar, entry screen and demo notice', () => {
     expect(screen.getByText(DEMO_NOTICE_TEXT)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Entrar como Cliente' })).toHaveAttribute(
       'href',
-      '/minhas-consultas'
+      '/whatsapp'
     );
     expect(screen.getByRole('link', { name: 'Entrar como Admin' })).toHaveAttribute(
       'href',
-      '/admin'
+      '/crm'
     );
   });
 

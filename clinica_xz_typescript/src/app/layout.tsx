@@ -20,7 +20,7 @@ const playfair = Playfair_Display({
 });
 
 export const metadata: Metadata = {
-  title: 'Clínica Lumière Estética — Demonstração de Agendamento',
+  title: 'Clínica XZ Estética — Demonstração de Agendamento',
   description:
     'Demonstração interativa de agendamento, gestão administrativa, CRM enxuto e confirmação simulada de WhatsApp.',
 };

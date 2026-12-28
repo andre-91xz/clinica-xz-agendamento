@@ -48,7 +48,7 @@ class InMemoryWorkerPersistence implements WorkerPersistence {
       appointmentId: appt.id,
       version: appt.version,
       kind: 'CONFIRMATION_REQUEST',
-      body: `Olá, ${appt.clientName.split(' ')[0]}! Sua ${appt.serviceName} está marcada para ${dateLabel} às ${timeLabel}. Confirma sua presença?`,
+      body: `Olá, ${appt.clientName.split(' ')[0]}! Seu horário de ${appt.serviceName} está marcado para ${dateLabel} às ${timeLabel}. Confirma sua presença?`,
     });
     return 'processed';
   }

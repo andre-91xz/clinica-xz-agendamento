@@ -214,7 +214,7 @@ export function BookingWizard() {
       <div className="flex flex-col gap-2 border-b border-[var(--border)] pb-5">
         <h1 className="text-3xl font-semibold text-[var(--ink)]">Agende seu atendimento</h1>
         <p className="max-w-2xl text-base text-[var(--ink-muted)]">
-          Escolha um procedimento fictício da Clínica Lumière Estética, selecione data e horário livres (segunda a sexta, 09h às 18h, fuso de Brasília).
+          Escolha um procedimento fictício da Clínica XZ Estética, selecione data e horário livres (segunda a sexta, 09h às 18h, fuso de Brasília).
         </p>
       </div>
 
@@ -355,7 +355,7 @@ export function BookingWizard() {
               </p>
               <p className="mt-1">
                 Verifique se a URL aberta no navegador corresponde exatamente ao{' '}
-                <code>APP_URL</code> configurado (ex.: <code>http://localhost:3001</code>).
+                <code>APP_URL</code> configurado (ex.: <code>http://localhost:3002</code>).
               </p>
               <button
                 type="button"
@@ -419,7 +419,7 @@ export function BookingWizard() {
               </p>
               <p className="mt-1">
                 Verifique se a URL aberta no navegador corresponde exatamente ao{' '}
-                <code>APP_URL</code> configurado (ex.: <code>http://localhost:3001</code>).
+                <code>APP_URL</code> configurado (ex.: <code>http://localhost:3002</code>).
               </p>
               <button
                 type="button"

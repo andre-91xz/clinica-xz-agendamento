@@ -1,10 +1,10 @@
-import { CrmClientDetail } from '@/components/crm/CrmClientDetail';
+import { CrmSplitView } from '@/components/crm/CrmSplitView';
 
-export default async function CrmClientDetailPage({
+export default async function CrmClientPage({
   params,
 }: {
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  return <CrmClientDetail clientId={id} />;
+  return <CrmSplitView initialClientId={id} />;
 }

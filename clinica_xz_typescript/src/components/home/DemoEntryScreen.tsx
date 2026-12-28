@@ -20,7 +20,7 @@ export function DemoEntryScreen() {
           Demonstração interativa
         </p>
         <h1 className="mt-4 text-3xl font-semibold tracking-tight text-[var(--ink)] sm:text-4xl">
-          Escolha como explorar a Clínica Lumière
+          Escolha como explorar a Clínica XZ
         </h1>
         <p className="mx-auto mt-3 max-w-2xl text-base text-[var(--ink-muted)]">
           Ambas as áreas compartilham a mesma sessão fictícia isolada neste navegador. Você pode alternar livremente entre Cliente e Admin a qualquer momento pela barra lateral.
@@ -54,7 +54,7 @@ export function DemoEntryScreen() {
           </div>
 
           <Link
-            href="/minhas-consultas"
+            href="/whatsapp"
             className="mt-8 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[var(--accent)] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[var(--accent-hover)]"
           >
             <span>Entrar como Cliente</span>
@@ -69,7 +69,7 @@ export function DemoEntryScreen() {
             </span>
             <h2 className="mt-5 text-2xl font-semibold text-[var(--ink)]">Área do Admin</h2>
             <p className="mt-2 text-sm text-[var(--ink-muted)]">
-              Visualize a rotina demonstrativa da clínica: gerencie a agenda, dispare solicitações de confirmação e explore o CRM em duas colunas.
+              Visualize a rotina demonstrativa da clínica: gerencie a agenda, dispare solicitações de confirmação e explore o CRM em três colunas.
             </p>
             <ul className="mt-5 space-y-2.5 text-sm text-[var(--ink)]">
               <li className="flex items-center gap-2.5">
@@ -78,13 +78,13 @@ export function DemoEntryScreen() {
               </li>
               <li className="flex items-center gap-2.5">
                 <Users className="h-4 w-4 shrink-0 text-[var(--accent)]" aria-hidden="true" />
-                <span>CRM em duas colunas (clientes e histórico)</span>
+                <span>CRM em três colunas (clientes, conversa e ficha)</span>
               </li>
             </ul>
           </div>
 
           <Link
-            href="/admin"
+            href="/crm"
             className="mt-8 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-[var(--ink)] bg-[var(--surface)] px-5 py-3 text-sm font-semibold text-[var(--ink)] transition-colors hover:bg-[var(--muted)]"
           >
             <span>Entrar como Admin</span>

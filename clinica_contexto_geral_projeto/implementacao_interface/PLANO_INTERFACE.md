@@ -28,13 +28,13 @@ A stack é Next.js App Router com TypeScript. O sistema utiliza PostgreSQL, Rabb
 
 A experiência começa em uma tela inicial limpa e focada (`/`), **sem sidebar**, apresentando o aviso de demonstração e dois caminhos claros dentro da **mesma sessão demo isolada** (sem login nem senha):
 
-- **Entrar como Cliente** → redireciona para `/minhas-consultas`
-- **Entrar como Admin** → redireciona para `/admin`
+- **Entrar como Cliente** → redireciona para `/whatsapp`
+- **Entrar como Admin** → redireciona para `/crm`
 
 Após entrar em qualquer uma das áreas, uma **sidebar geral contextual** fica fixa à esquerda no desktop (`lg+`) e disponível em drawer acessível no mobile (`< lg`), alternando os links conforme o modo ativo:
 
-- **Modo Cliente:** **Minhas consultas** (`/minhas-consultas`), **Agendar** (`/agendar`) e **WhatsApp cliente** (`/whatsapp`).
-- **Modo Admin:** **Consultas (Admin)** (`/admin`) e **CRM** (`/crm`).
+- **Modo Cliente:** **WhatsApp cliente** (`/whatsapp`), **Agendar** (`/agendar`) e **Minhas consultas** (`/minhas-consultas`).
+- **Modo Admin:** **CRM** (`/crm`) e **Consultas (Admin)** (`/admin`).
 - **Rodapé da sidebar:** atalho para troca livre entre modos (**Trocar para Admin** / **Trocar para Cliente**), link **Tela inicial** (`/`), nome fictício da sessão, aviso da demonstração e botão **Reiniciar demonstração** (com confirmação explicando a perda de acesso aos dados atuais).
 
 Não apresentar as áreas de demonstração como contas administrativas reais.
@@ -47,7 +47,7 @@ Exibir um aviso discreto e sempre acessível:
 
 ### 0. Tela inicial — `/`
 
-- Tela limpa, sem sidebar, destacando a marca **Clínica Lumière Estética**, o aviso persistente da demonstração e dois cartões grandes: **Entrar como Cliente** (`/minhas-consultas`) e **Entrar como Admin** (`/admin`), explicando brevemente o que cada área exibe.
+- Tela limpa, sem sidebar, destacando a marca **Clínica XZ Estética**, o aviso persistente da demonstração e dois cartões grandes: **Entrar como Cliente** (`/whatsapp`) e **Entrar como Admin** (`/crm`), explicando brevemente o que cada área exibe.
 - Deixar explícito que ambos os modos compartilham a mesma sessão fictícia isolada por navegador.
 
 ### 1. Agendar — `/agendar`
@@ -71,19 +71,19 @@ Exibir um aviso discreto e sempre acessível:
 - Para remarcar, oferecer data e horários disponíveis; tratar conflito e seleção expirada. Para cancelar, solicitar confirmação clara da ação.
 - Impedir ações inválidas na interface, mas manter o servidor como autoridade das regras. Exibir o erro retornado caso o estado tenha mudado em outra aba.
 
-### 4. CRM em duas colunas — `/crm` (e rota direta `/crm/[id]`)
+### 4. CRM como central de relacionamento — `/crm` (e rota direta `/crm/[id]`)
 
-- Layout **Master-Detail** em duas colunas lado a lado no desktop:
-  - **Coluna esquerda:** busca simples por nome e lista de clientes fictícios da sessão com selo de visitante e contador de consultas (`appointmentCount`).
-  - **Coluna direita:** ficha do cliente selecionado (nome, contato fictício mascarado, resumo de consultas), atalhos para `/admin` e `/whatsapp` (quando for o visitante) e histórico completo de atendimentos em leitura, refletindo diretamente o status real da agenda (sem segunda fonte de verdade).
-- No mobile (`< lg`), exibir a lista primeiro; ao tocar em um cliente, abrir o detalhe com botão **Voltar**.
-- Preservar `/crm/[id]` para acesso direto a um cliente específico.
-- Apresentar estados de lista vazia, busca sem resultados, cliente não encontrado, carregamento e erro.
+- Tela em largura total com três colunas no desktop largo (`xl+`): lista de clientes, conversa e ficha.
+  - **Lista:** busca por nome, filtros com contagem (Todos, Pendentes, Confirmados, Encerrados), próxima consulta e status.
+  - **Conversa:** linha do tempo com agendamentos criados e mensagens simuladas reais (somente o visitante tem chat), ação **Pedir confirmação** e atalho para responder como cliente. Sem envio de texto livre.
+  - **Ficha:** contato fictício, resumo e atendimentos, com atalho para `/admin`. O status vem sempre da agenda (sem segunda fonte de verdade).
+- Abaixo de `xl`, a ficha abre pelo botão **Ficha**; abaixo de `lg`, a lista aparece primeiro, com botão **Voltar**.
+- Apresentar estados de lista vazia, filtro sem resultados, cliente não encontrado, carregamento e erro.
 
 ### 5. WhatsApp cliente (simulado) — `/whatsapp`
 
 - Identificar claramente a tela como **Simulação local — nenhuma mensagem real é enviada**.
-- Preservar a paleta **Clínica Lumière** na sidebar/casca externa e adotar no painel interno do simulador um visual clássico de app de mensagens: topo verde escuro (`#075E54`), lista de conversas lateral (com transição lista → conversa e botão **Voltar** no mobile), fundo bege suave (`#EFEAE2`), bolhas brancas da clínica e verdes (`#D9FDD3`, texto escuro com contraste WCAG AA) do cliente com horário (`HH:mm`) e ícone de check duplo.
+- Mesmo layout do CRM, em largura total: lista de conversas (busca e filtros), conversa e detalhes da consulta (painel à direita em `xl+`, botão **Detalhes** abaixo disso; no mobile, lista → conversa com **Voltar**). Fundo bege suave (`#EFEAE2`), bolhas brancas da clínica e verdes (`#D9FDD3`, contraste WCAG AA) do cliente, com horário (`HH:mm`) e check duplo.
 - Exibir as conversas e mensagens persistidas para as consultas do visitante, em ordem cronológica. A mensagem automática deve informar serviço, data e hora.
 - Em pedidos de confirmação ativos, apresentar **Confirmar** e **Cancelar**. Após o clique, indicar **Processando** e bloquear resposta duplicada; mostrar o resultado apenas quando o backend concluir o processamento.
 - Se o processamento demorar ou falhar, apresentar uma mensagem clara e recuperação apropriada sem disparar eventos duplicados. Respostas antigas ou inválidas devem ser desativadas quando o estado recebido do servidor mudar.

@@ -49,8 +49,8 @@ export function getContainer(): AppContainer {
   }
 
   const secret = process.env.JWT_SECRET;
-  const issuer = process.env.JWT_ISSUER ?? 'clinica-lumiere-demo';
-  const audience = process.env.JWT_AUDIENCE ?? 'clinica-lumiere-web';
+  const issuer = process.env.JWT_ISSUER ?? 'clinica-xz-demo';
+  const audience = process.env.JWT_AUDIENCE ?? 'clinica-xz-web';
   const appUrl = process.env.APP_URL ?? 'http://localhost:3000';
   const sessionTtlDays = Number(process.env.SESSION_TTL_DAYS ?? '7');
 
