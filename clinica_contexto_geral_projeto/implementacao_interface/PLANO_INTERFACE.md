@@ -26,17 +26,31 @@ A stack é Next.js App Router com TypeScript. O sistema utiliza PostgreSQL, Rabb
 
 ## Navegação e estrutura
 
-Uma navegação sempre acessível deve permitir alternar entre **Agendar**, **Minhas consultas**, **Admin**, **CRM** e **WhatsApp simulado**. Em telas pequenas, usar menu compacto acessível. Destacar a rota ativa e manter títulos claros. Não apresentar as áreas de demonstração como contas administrativas reais.
+A experiência começa em uma tela inicial limpa e focada (`/`), **sem sidebar**, apresentando o aviso de demonstração e dois caminhos claros dentro da **mesma sessão demo isolada** (sem login nem senha):
+
+- **Entrar como Cliente** → redireciona para `/minhas-consultas`
+- **Entrar como Admin** → redireciona para `/admin`
+
+Após entrar em qualquer uma das áreas, uma **sidebar geral contextual** fica fixa à esquerda no desktop (`lg+`) e disponível em drawer acessível no mobile (`< lg`), alternando os links conforme o modo ativo:
+
+- **Modo Cliente:** **Minhas consultas** (`/minhas-consultas`), **Agendar** (`/agendar`) e **WhatsApp cliente** (`/whatsapp`).
+- **Modo Admin:** **Consultas (Admin)** (`/admin`) e **CRM** (`/crm`).
+- **Rodapé da sidebar:** atalho para troca livre entre modos (**Trocar para Admin** / **Trocar para Cliente**), link **Tela inicial** (`/`), nome fictício da sessão, aviso da demonstração e botão **Reiniciar demonstração** (com confirmação explicando a perda de acesso aos dados atuais).
+
+Não apresentar as áreas de demonstração como contas administrativas reais.
 
 Exibir um aviso discreto e sempre acessível:
 
 > Esta é uma demonstração. Seu perfil e suas consultas dependem dos dados deste navegador e expiram após 7 dias. Não informe dados reais.
 
-Mostrar o nome fictício da sessão e uma ação **Reiniciar demonstração**, acompanhada de confirmação que explique a perda de acesso aos dados atuais. A interface deve respeitar o comportamento da sessão e sua expiração definidos no plano principal.
-
 ## Telas e critérios de aceitação
 
-### 1. Agendar — `/`
+### 0. Tela inicial — `/`
+
+- Tela limpa, sem sidebar, destacando a marca **Clínica Lumière Estética**, o aviso persistente da demonstração e dois cartões grandes: **Entrar como Cliente** (`/minhas-consultas`) e **Entrar como Admin** (`/admin`), explicando brevemente o que cada área exibe.
+- Deixar explícito que ambos os modos compartilham a mesma sessão fictícia isolada por navegador.
+
+### 1. Agendar — `/agendar`
 
 - Apresentar os serviços disponíveis em cartões ou lista com nome, duração e preço ilustrativo retornados pela API.
 - Guiar a pessoa por serviço, data, horário e revisão antes da confirmação. Mostrar claramente a seleção atual e permitir voltar sem perder escolhas válidas.
@@ -46,8 +60,8 @@ Mostrar o nome fictício da sessão e uma ação **Reiniciar demonstração**, a
 
 ### 2. Minhas consultas — `/minhas-consultas`
 
-- Listar apenas consultas do visitante, com serviço, data, horário e status; oferecer acesso à conversa correspondente.
-- Mostrar estado vazio com atalho para agendar, carregamento e opção de tentar novamente em caso de erro.
+- Listar apenas consultas do visitante, com serviço, data, horário e status; oferecer acesso à conversa correspondente e atalho **Novo agendamento** para `/agendar`.
+- Mostrar estado vazio com atalho para `/agendar`, carregamento e opção de tentar novamente em caso de erro.
 - Atualizar o status por polling, sem remover a seleção ou reiniciar a navegação a cada atualização.
 
 ### 3. Painel administrativo — `/admin`
@@ -57,16 +71,19 @@ Mostrar o nome fictício da sessão e uma ação **Reiniciar demonstração**, a
 - Para remarcar, oferecer data e horários disponíveis; tratar conflito e seleção expirada. Para cancelar, solicitar confirmação clara da ação.
 - Impedir ações inválidas na interface, mas manter o servidor como autoridade das regras. Exibir o erro retornado caso o estado tenha mudado em outra aba.
 
-### 4. CRM — `/crm` e `/crm/[id]`
+### 4. CRM em duas colunas — `/crm` (e rota direta `/crm/[id]`)
 
-- Listar clientes fictícios da sessão e permitir abrir a ficha de cada um.
-- Na ficha, mostrar nome, contato fictício mascarado e histórico de consultas com serviço, data e status.
-- Representar visualmente os estados do pipeline a partir do status real de cada agendamento, sem inventar um segundo status independente ou funcionalidades de CRM fora do escopo.
-- Apresentar estados de lista vazia, cliente não encontrado, carregamento e erro.
+- Layout **Master-Detail** em duas colunas lado a lado no desktop:
+  - **Coluna esquerda:** busca simples por nome e lista de clientes fictícios da sessão com selo de visitante e contador de consultas (`appointmentCount`).
+  - **Coluna direita:** ficha do cliente selecionado (nome, contato fictício mascarado, resumo de consultas), atalhos para `/admin` e `/whatsapp` (quando for o visitante) e histórico completo de atendimentos em leitura, refletindo diretamente o status real da agenda (sem segunda fonte de verdade).
+- No mobile (`< lg`), exibir a lista primeiro; ao tocar em um cliente, abrir o detalhe com botão **Voltar**.
+- Preservar `/crm/[id]` para acesso direto a um cliente específico.
+- Apresentar estados de lista vazia, busca sem resultados, cliente não encontrado, carregamento e erro.
 
-### 5. WhatsApp simulado — `/whatsapp`
+### 5. WhatsApp cliente (simulado) — `/whatsapp`
 
-- Identificar claramente a tela como **simulação**, com visual inspirado em uma conversa, sem utilizar marcas ou alegar integração oficial.
+- Identificar claramente a tela como **Simulação local — nenhuma mensagem real é enviada**.
+- Preservar a paleta **Clínica Lumière** na sidebar/casca externa e adotar no painel interno do simulador um visual clássico de app de mensagens: topo verde escuro (`#075E54`), lista de conversas lateral (com transição lista → conversa e botão **Voltar** no mobile), fundo bege suave (`#EFEAE2`), bolhas brancas da clínica e verdes (`#D9FDD3`, texto escuro com contraste WCAG AA) do cliente com horário (`HH:mm`) e ícone de check duplo.
 - Exibir as conversas e mensagens persistidas para as consultas do visitante, em ordem cronológica. A mensagem automática deve informar serviço, data e hora.
 - Em pedidos de confirmação ativos, apresentar **Confirmar** e **Cancelar**. Após o clique, indicar **Processando** e bloquear resposta duplicada; mostrar o resultado apenas quando o backend concluir o processamento.
 - Se o processamento demorar ou falhar, apresentar uma mensagem clara e recuperação apropriada sem disparar eventos duplicados. Respostas antigas ou inválidas devem ser desativadas quando o estado recebido do servidor mudar.

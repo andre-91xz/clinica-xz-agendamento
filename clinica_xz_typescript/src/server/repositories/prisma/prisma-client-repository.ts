@@ -12,6 +12,11 @@ export class PrismaClientRepository implements ClientRepository {
     const [rows, total] = await this.prisma.$transaction([
       this.prisma.client.findMany({
         where: { demoSessionId: input.demoSessionId },
+        include: {
+          _count: {
+            select: { appointments: true },
+          },
+        },
         orderBy: [{ isVisitor: 'desc' }, { name: 'asc' }],
         take: input.limit,
         skip: input.offset,
@@ -29,6 +34,7 @@ export class PrismaClientRepository implements ClientRepository {
         phoneMasked: row.phoneMasked,
         isVisitor: row.isVisitor,
         createdAt: row.createdAt,
+        appointmentCount: row._count.appointments,
       })),
       total,
     };
@@ -40,6 +46,11 @@ export class PrismaClientRepository implements ClientRepository {
         id: clientId,
         demoSessionId,
       },
+      include: {
+        _count: {
+          select: { appointments: true },
+        },
+      },
     });
     if (!row) return null;
     return {
@@ -49,6 +60,7 @@ export class PrismaClientRepository implements ClientRepository {
       phoneMasked: row.phoneMasked,
       isVisitor: row.isVisitor,
       createdAt: row.createdAt,
+      appointmentCount: row._count.appointments,
     };
   }
 }

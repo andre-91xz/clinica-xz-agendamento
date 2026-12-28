@@ -156,6 +156,6 @@ describe('BookingWizard and MyAppointmentsView', () => {
     await waitFor(() => {
       expect(screen.getByText('Você ainda não possui consultas')).toBeInTheDocument();
     });
-    expect(screen.getByRole('link', { name: 'Agendar consulta' })).toHaveAttribute('href', '/');
+    expect(screen.getByRole('link', { name: 'Agendar consulta' })).toHaveAttribute('href', '/agendar');
   });
 });

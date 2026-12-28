@@ -24,7 +24,21 @@ export interface InMemoryClientRow extends SessionClientSummary {
 }
 
 export class InMemoryClientRepository implements ClientRepository {
-  constructor(private readonly clients: Map<string, InMemoryClientRow>) {}
+  constructor(
+    private readonly clients: Map<string, InMemoryClientRow>,
+    private readonly appointments?: Map<string, AppointmentRecord>
+  ) {}
+
+  private countAppointments(demoSessionId: string, clientId: string): number {
+    if (!this.appointments) return 0;
+    let total = 0;
+    for (const appt of this.appointments.values()) {
+      if (appt.demoSessionId === demoSessionId && appt.clientId === clientId) {
+        total += 1;
+      }
+    }
+    return total;
+  }
 
   async listBySession(input: {
     demoSessionId: string;
@@ -38,7 +52,11 @@ export class InMemoryClientRepository implements ClientRepository {
     return {
       items: matched
         .slice(input.offset, input.offset + input.limit)
-        .map((c) => ({ ...c, createdAt: new Date('2026-12-24T13:00:00.000Z') })),
+        .map((c) => ({
+          ...c,
+          createdAt: new Date('2026-12-24T13:00:00.000Z'),
+          appointmentCount: this.countAppointments(input.demoSessionId, c.id),
+        })),
       total: matched.length,
     };
   }
@@ -46,7 +64,11 @@ export class InMemoryClientRepository implements ClientRepository {
   async findById(demoSessionId: string, clientId: string): Promise<ClientRecord | null> {
     const found = this.clients.get(clientId);
     if (!found || found.demoSessionId !== demoSessionId) return null;
-    return { ...found, createdAt: new Date('2026-12-24T13:00:00.000Z') };
+    return {
+      ...found,
+      createdAt: new Date('2026-12-24T13:00:00.000Z'),
+      appointmentCount: this.countAppointments(demoSessionId, found.id),
+    };
   }
 }
 

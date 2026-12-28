@@ -68,6 +68,7 @@ export interface AppointmentFilter {
 export interface ClientRecord extends SessionClientSummary {
   demoSessionId: string;
   createdAt: Date;
+  appointmentCount?: number;
 }
 
 export interface ClientRepository {

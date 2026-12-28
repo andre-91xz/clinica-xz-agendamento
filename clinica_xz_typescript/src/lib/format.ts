@@ -13,6 +13,10 @@ export function formatDateTimeBr(isoUtc: string): string {
   return formatInTimeZone(new Date(isoUtc), CLINIC_TIMEZONE, "dd/MM/yyyy 'às' HH:mm");
 }
 
+export function formatTimeBr(isoUtc: string): string {
+  return formatInTimeZone(new Date(isoUtc), CLINIC_TIMEZONE, 'HH:mm');
+}
+
 export function formatDateBr(isoOrDate: string): string {
   if (/^\d{4}-\d{2}-\d{2}$/.test(isoOrDate)) {
     const [year, month, day] = isoOrDate.split('-');

@@ -1,5 +1,5 @@
-import { BookingWizard } from '@/components/booking/BookingWizard';
+import { DemoEntryScreen } from '@/components/home/DemoEntryScreen';
 
 export default function HomePage() {
-  return <BookingWizard />;
+  return <DemoEntryScreen />;
 }

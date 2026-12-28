@@ -24,6 +24,7 @@ export function toClientDTO(client: ClientRecord) {
     phoneMasked: client.phoneMasked,
     isVisitor: client.isVisitor,
     createdAt: client.createdAt.toISOString(),
+    appointmentCount: client.appointmentCount ?? 0,
   };
 }
 

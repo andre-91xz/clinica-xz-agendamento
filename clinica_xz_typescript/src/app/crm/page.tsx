@@ -1,5 +1,10 @@
-import { CrmClientList } from '@/components/crm/CrmClientList';
+import { CrmSplitView } from '@/components/crm/CrmSplitView';
 
-export default function CrmPage() {
-  return <CrmClientList />;
+export default async function CrmPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ clientId?: string }>;
+}) {
+  const { clientId } = await searchParams;
+  return <CrmSplitView initialClientId={clientId} />;
 }

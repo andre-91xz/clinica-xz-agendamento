@@ -20,6 +20,19 @@
   --status-neutral-fg: #334155;
   --status-danger-bg: #FEE2E2;
   --status-danger-fg: #991B1B;
+  --wa-header-bg: #075E54;
+  --wa-header-fg: #FFFFFF;
+  --wa-header-muted: #D9F2EC;
+  --wa-canvas-bg: #EFEAE2;
+  --wa-bubble-in-bg: #FFFFFF;
+  --wa-bubble-in-fg: #111B21;
+  --wa-bubble-out-bg: #D9FDD3;
+  --wa-bubble-out-fg: #111B21;
+  --wa-meta-fg: #475569;
+  --wa-check-fg: #027EB5;
+  --wa-border: #D1D7DB;
+  --wa-panel-bg: #F0F2F5;
+  --wa-list-active: #E8F5F1;
 }
 
 * {

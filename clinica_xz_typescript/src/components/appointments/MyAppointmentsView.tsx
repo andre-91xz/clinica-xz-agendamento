@@ -85,7 +85,7 @@ export function MyAppointmentsView() {
           </p>
         </div>
         <Link
-          href="/"
+          href="/agendar"
           className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-[var(--accent)] px-4 py-2 text-sm font-semibold text-white hover:bg-[var(--accent-hover)]"
         >
           <CalendarPlus className="h-4 w-4" aria-hidden="true" />
@@ -121,7 +121,7 @@ export function MyAppointmentsView() {
             Escolha um serviço fictício e reserve seu primeiro horário na demonstração.
           </p>
           <Link
-            href="/"
+            href="/agendar"
             className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--accent)] px-5 py-2 text-sm font-semibold text-white hover:bg-[var(--accent-hover)]"
           >
             <CalendarPlus className="h-4 w-4" aria-hidden="true" />
