@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { addDays } from 'date-fns';
 import { formatInTimeZone, toZonedTime } from 'date-fns-tz';
@@ -61,7 +61,13 @@ function nextWeekdayDates(count: number): string[] {
 }
 
 export function BookingWizard() {
-  const { session, loading: sessionLoading, authorizedFetch } = useDemoSession();
+  const {
+    session,
+    loading: sessionLoading,
+    error: sessionError,
+    reloadSession,
+    authorizedFetch,
+  } = useDemoSession();
   const [step, setStep] = useState<Step>('service');
   const [services, setServices] = useState<ServiceItem[]>([]);
   const [servicesLoading, setServicesLoading] = useState(true);
@@ -73,6 +79,7 @@ export function BookingWizard() {
   const [slotsLoading, setSlotsLoading] = useState(false);
   const [slotsError, setSlotsError] = useState<string | null>(null);
   const [selectedSlot, setSelectedSlot] = useState<SlotItem | null>(null);
+  const slotRequestSeqRef = useRef(0);
 
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -112,25 +119,34 @@ export function BookingWizard() {
   const loadSlots = useCallback(
     async (serviceId: string, date: string) => {
       if (!session) return;
+      const requestSeq = slotRequestSeqRef.current + 1;
+      slotRequestSeqRef.current = requestSeq;
       setSlotsLoading(true);
       setSlotsError(null);
       try {
         const res = await authorizedFetch(
           `/api/availability?serviceId=${encodeURIComponent(serviceId)}&date=${encodeURIComponent(date)}`
         );
+        if (slotRequestSeqRef.current !== requestSeq) return;
         if (!res.ok) {
           const body = (await res.json().catch(() => null)) as { error?: string } | null;
           throw new Error(body?.error ?? 'Não foi possível consultar os horários.');
         }
         const data = (await res.json()) as { slots: SlotItem[] };
-        setSlots(data.slots);
+        if (slotRequestSeqRef.current === requestSeq) {
+          setSlots(data.slots);
+        }
       } catch (err) {
-        setSlotsError(
-          err instanceof Error ? err.message : 'Não foi possível consultar os horários.'
-        );
-        setSlots([]);
+        if (slotRequestSeqRef.current === requestSeq) {
+          setSlotsError(
+            err instanceof Error ? err.message : 'Não foi possível consultar os horários.'
+          );
+          setSlots([]);
+        }
       } finally {
-        setSlotsLoading(false);
+        if (slotRequestSeqRef.current === requestSeq) {
+          setSlotsLoading(false);
+        }
       }
     },
     [authorizedFetch, session]
@@ -329,6 +345,29 @@ export function BookingWizard() {
             />
           </div>
 
+          {!sessionLoading && !session ? (
+            <div
+              role="alert"
+              className="mt-5 rounded-xl border border-[#FCA5A5] bg-[var(--status-danger-bg)] p-4 text-sm text-[var(--status-danger-fg)]"
+            >
+              <p className="font-semibold">
+                {sessionError ?? 'Sessão de demonstração indisponível.'}
+              </p>
+              <p className="mt-1">
+                Verifique se a URL aberta no navegador corresponde exatamente ao{' '}
+                <code>APP_URL</code> configurado (ex.: <code>http://localhost:3001</code>).
+              </p>
+              <button
+                type="button"
+                onClick={() => void reloadSession()}
+                className="mt-3 inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl bg-[var(--accent)] px-4 py-2 font-semibold text-white"
+              >
+                <RefreshCw className="h-4 w-4" aria-hidden="true" />
+                Tentar novamente
+              </button>
+            </div>
+          ) : null}
+
           <div className="mt-6 flex flex-wrap gap-3">
             <button
               type="button"
@@ -340,7 +379,7 @@ export function BookingWizard() {
             </button>
             <button
               type="button"
-              disabled={!selectedDate || sessionLoading}
+              disabled={!selectedDate || sessionLoading || !session}
               onClick={() => setStep('slot')}
               className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl bg-[var(--accent)] px-5 py-2 text-sm font-semibold text-white hover:bg-[var(--accent-hover)] disabled:opacity-50"
             >
@@ -361,7 +400,7 @@ export function BookingWizard() {
             </span>
           </p>
 
-          {slotsLoading ? (
+          {slotsLoading || sessionLoading ? (
             <div className="mt-5 grid grid-cols-3 gap-3 sm:grid-cols-6" aria-busy="true">
               {[1, 2, 3, 4, 5, 6].map((n) => (
                 <div
@@ -369,6 +408,27 @@ export function BookingWizard() {
                   className="h-11 animate-pulse rounded-xl border border-[var(--border)] bg-[var(--muted)]"
                 />
               ))}
+            </div>
+          ) : !session ? (
+            <div
+              role="alert"
+              className="mt-5 rounded-xl border border-[#FCA5A5] bg-[var(--status-danger-bg)] p-5 text-sm text-[var(--status-danger-fg)]"
+            >
+              <p className="font-semibold">
+                {sessionError ?? 'Sessão de demonstração indisponível.'}
+              </p>
+              <p className="mt-1">
+                Verifique se a URL aberta no navegador corresponde exatamente ao{' '}
+                <code>APP_URL</code> configurado (ex.: <code>http://localhost:3001</code>).
+              </p>
+              <button
+                type="button"
+                onClick={() => void reloadSession()}
+                className="mt-3 inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl bg-[var(--accent)] px-4 py-2 font-semibold text-white"
+              >
+                <RefreshCw className="h-4 w-4" aria-hidden="true" />
+                Tentar novamente
+              </button>
             </div>
           ) : slotsError ? (
             <div className="mt-5 rounded-xl border border-[var(--border)] bg-[var(--muted)] p-5 text-sm">

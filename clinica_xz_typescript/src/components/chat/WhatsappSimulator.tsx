@@ -61,7 +61,13 @@ function getServiceInitials(serviceName: string): string {
 }
 
 export function WhatsappSimulator({ initialAppointmentId }: { initialAppointmentId?: string }) {
-  const { session, authorizedFetch } = useDemoSession();
+  const {
+    session,
+    loading: sessionLoading,
+    error: sessionError,
+    reloadSession,
+    authorizedFetch,
+  } = useDemoSession();
   const [conversations, setConversations] = useState<ConversationSummary[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(initialAppointmentId ?? null);
   const [mobileShowThread, setMobileShowThread] = useState(Boolean(initialAppointmentId));
@@ -258,7 +264,24 @@ export function WhatsappSimulator({ initialAppointmentId }: { initialAppointment
         </p>
       </div>
 
-      {listLoading ? (
+      {!sessionLoading && !session ? (
+        <div
+          role="alert"
+          className="mt-6 rounded-2xl border border-[#FCA5A5] bg-[var(--status-danger-bg)] p-6 text-sm text-[var(--status-danger-fg)]"
+        >
+          <p className="font-semibold">
+            {sessionError ?? 'Não foi possível iniciar a sessão de demonstração.'}
+          </p>
+          <button
+            type="button"
+            onClick={() => void reloadSession()}
+            className="mt-3 inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl bg-[var(--accent)] px-4 py-2 font-semibold text-white"
+          >
+            <RefreshCw className="h-4 w-4" aria-hidden="true" />
+            Tentar novamente
+          </button>
+        </div>
+      ) : listLoading ? (
         <div className="mt-6 h-80 animate-pulse rounded-2xl bg-[var(--muted)]" aria-busy="true" />
       ) : listError ? (
         <div className="mt-6 rounded-2xl border border-[var(--border)] bg-[var(--muted)] p-6 text-sm">

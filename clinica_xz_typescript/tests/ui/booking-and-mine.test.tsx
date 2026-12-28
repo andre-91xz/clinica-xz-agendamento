@@ -158,4 +158,42 @@ describe('BookingWizard and MyAppointmentsView', () => {
     });
     expect(screen.getByRole('link', { name: 'Agendar consulta' })).toHaveAttribute('href', '/agendar');
   });
+
+  it('surfaces demo session error instead of showing empty availability when session fails to bootstrap', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url === '/api/demo/session') {
+          return new Response(
+            JSON.stringify({ error: 'Origem da requisição não permitida.' }),
+            { status: 403, headers: { 'Content-Type': 'application/json' } }
+          );
+        }
+        if (url === '/api/services') {
+          return new Response(JSON.stringify({ services: [SERVICE] }), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' },
+          });
+        }
+        return new Response('{}', { status: 404 });
+      })
+    );
+
+    const user = userEvent.setup();
+    render(
+      <DemoSessionProvider>
+        <BookingWizard />
+      </DemoSessionProvider>
+    );
+
+    const serviceBtn = await screen.findByRole('button', { name: /Limpeza de Pele Profunda/ });
+    await user.click(serviceBtn);
+
+    await waitFor(() => {
+      expect(screen.getByRole('alert')).toHaveTextContent('Origem da requisição não permitida.');
+    });
+    expect(screen.getByRole('button', { name: 'Ver horários' })).toBeDisabled();
+    expect(screen.queryByText('Não há horários disponíveis para esta data.')).not.toBeInTheDocument();
+  });
 });

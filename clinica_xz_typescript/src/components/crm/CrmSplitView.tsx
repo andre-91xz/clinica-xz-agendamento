@@ -54,7 +54,13 @@ function getInitials(name: string): string {
 }
 
 export function CrmSplitView({ initialClientId }: { initialClientId?: string }) {
-  const { session, authorizedFetch } = useDemoSession();
+  const {
+    session,
+    loading: sessionLoading,
+    error: sessionError,
+    reloadSession,
+    authorizedFetch,
+  } = useDemoSession();
   const [items, setItems] = useState<ClientListItem[]>([]);
   const [listLoading, setListLoading] = useState(true);
   const [listError, setListError] = useState<string | null>(null);
@@ -179,7 +185,24 @@ export function CrmSplitView({ initialClientId }: { initialClientId?: string }) 
         </p>
       </div>
 
-      {listLoading ? (
+      {!sessionLoading && !session ? (
+        <div
+          role="alert"
+          className="mt-6 rounded-2xl border border-[#FCA5A5] bg-[var(--status-danger-bg)] p-6 text-sm text-[var(--status-danger-fg)]"
+        >
+          <p className="font-semibold">
+            {sessionError ?? 'Não foi possível iniciar a sessão de demonstração.'}
+          </p>
+          <button
+            type="button"
+            onClick={() => void reloadSession()}
+            className="mt-3 inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl bg-[var(--accent)] px-4 py-2 font-semibold text-white"
+          >
+            <RefreshCw className="h-4 w-4" aria-hidden="true" />
+            Tentar novamente
+          </button>
+        </div>
+      ) : listLoading ? (
         <div className="mt-6 grid gap-6 lg:grid-cols-[320px_1fr]" aria-busy="true">
           <div className="space-y-3">
             {[1, 2, 3].map((n) => (

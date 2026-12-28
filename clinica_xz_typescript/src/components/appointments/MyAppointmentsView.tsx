@@ -24,7 +24,13 @@ export interface AppointmentItem {
 }
 
 export function MyAppointmentsView() {
-  const { session, authorizedFetch } = useDemoSession();
+  const {
+    session,
+    loading: sessionLoading,
+    error: sessionError,
+    reloadSession,
+    authorizedFetch,
+  } = useDemoSession();
   const [items, setItems] = useState<AppointmentItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -93,7 +99,24 @@ export function MyAppointmentsView() {
         </Link>
       </div>
 
-      {loading ? (
+      {!sessionLoading && !session ? (
+        <div
+          role="alert"
+          className="mt-6 rounded-2xl border border-[#FCA5A5] bg-[var(--status-danger-bg)] p-6 text-sm text-[var(--status-danger-fg)]"
+        >
+          <p className="font-semibold">
+            {sessionError ?? 'Não foi possível iniciar a sessão de demonstração.'}
+          </p>
+          <button
+            type="button"
+            onClick={() => void reloadSession()}
+            className="mt-4 inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl bg-[var(--accent)] px-4 py-2 text-sm font-semibold text-white"
+          >
+            <RefreshCw className="h-4 w-4" aria-hidden="true" />
+            Tentar novamente
+          </button>
+        </div>
+      ) : loading ? (
         <div className="mt-6 space-y-3" aria-busy="true">
           {[1, 2].map((n) => (
             <div
